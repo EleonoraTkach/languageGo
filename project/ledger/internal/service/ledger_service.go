@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sort"
 	"sync"
 	"time"
 
@@ -12,8 +13,9 @@ import (
 )
 
 type LedgerService struct {
-	budgets      d.BudgetRepository
-	transactions d.TransactionRepository
+	budgets       d.BudgetRepository
+	transactions  d.TransactionRepository
+	categoryLocks sync.Map
 }
 
 func NewLedgerService(
@@ -21,9 +23,22 @@ func NewLedgerService(
 	transactions d.TransactionRepository,
 ) *LedgerService {
 	return &LedgerService{
-		budgets:      budgets,
-		transactions: transactions,
+		budgets:       budgets,
+		transactions:  transactions,
+		categoryLocks: sync.Map{},
 	}
+}
+
+func (s *LedgerService) lockCategory(category string) func() {
+	value, _ := s.categoryLocks.LoadOrStore(
+		category,
+		&sync.Mutex{},
+	)
+
+	mu := value.(*sync.Mutex)
+	mu.Lock()
+
+	return mu.Unlock
 }
 
 func (s *LedgerService) AddTransaction(
@@ -34,18 +49,31 @@ func (s *LedgerService) AddTransaction(
 		return d.Transaction{}, err
 	}
 
+	unlock := s.lockCategory(tx.Category)
+	defer unlock()
+
+	if err := ctx.Err(); err != nil {
+		return d.Transaction{}, err
+	}
+
 	budget, err := s.budgets.GetBudgetByCategory(ctx, tx.Category)
 	if err != nil {
 		if errors.Is(err, d.ErrBudgetNotFound) {
 			return s.transactions.AddTransaction(ctx, tx)
 		}
 
-		return d.Transaction{}, fmt.Errorf("failed to get budget: %w", err)
+		return d.Transaction{}, fmt.Errorf(
+			"failed to get budget: %w",
+			err,
+		)
 	}
 
 	spent, err := s.transactions.GetSpentByCategory(ctx, tx.Category)
 	if err != nil {
-		return d.Transaction{}, fmt.Errorf("failed to calculate expenses: %w", err)
+		return d.Transaction{}, fmt.Errorf(
+			"failed to calculate expenses: %w",
+			err,
+		)
 	}
 
 	if spent+tx.Amount > budget.Limit {
@@ -61,6 +89,27 @@ func (s *LedgerService) SetBudget(
 ) error {
 	if err := b.Validate(); err != nil {
 		return err
+	}
+
+	unlock := s.lockCategory(b.Category)
+	defer unlock()
+
+	spent, err := s.transactions.GetSpentByCategory(ctx, b.Category)
+	if err != nil {
+		return fmt.Errorf(
+			"failed to get spent amount for category %q: %w",
+			b.Category,
+			err,
+		)
+	}
+
+	if spent > b.Limit {
+		return fmt.Errorf(
+			"budget limit %.2f is less than already spent amount %.2f for category %q",
+			b.Limit,
+			spent,
+			b.Category,
+		)
 	}
 
 	if err := s.budgets.SetBudget(ctx, b); err != nil {
@@ -89,35 +138,46 @@ func (s *LedgerService) ListTransactions(
 	return s.transactions.ListTransactions(ctx)
 }
 
+func calculateBudgetUsage(spent, budget float64) float64 {
+	if budget <= 0 {
+		return 0
+	}
+
+	return spent / budget * 100
+}
+
 func (s *LedgerService) GetReportSummary(
 	ctx context.Context,
 	from time.Time,
 	to time.Time,
-) (map[string]float64, error) {
-	// Если запрос уже отменён, не начинаем расчёт.
+) (d.ReportSummaryBudget, error) {
+
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return d.ReportSummaryBudget{}, err
 	}
 
-	// Получаем все категории.
 	categories, err := s.transactions.GetCategories(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get categories: %w", err)
+		return d.ReportSummaryBudget{}, fmt.Errorf(
+			"failed to get categories: %w", err,
+		)
 	}
 
 	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if len(categories) == 0 {
-		return map[string]float64{}, nil
+		return d.ReportSummaryBudget{}, err
 	}
 
-	// Для каждой категории будет отдельный результат и ошибка.
+	summary := d.ReportSummaryBudget{
+		Categories: make([]d.CategoryReportBudget, 0, len(categories)),
+	}
+
+	if len(categories) == 0 {
+		return summary, nil
+	}
+
 	results := make([]float64, len(categories))
 	errs := make([]error, len(categories))
 
-	// Позволяем остановить остальные запросы,
-	// если один из них завершился ошибкой.
 	workCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -147,7 +207,7 @@ func (s *LedgerService) GetReportSummary(
 
 	var wg sync.WaitGroup
 
-	// Запускаем отдельную горутину для каждой категории.
+	// Параллельно рассчитываем расходы по категориям.
 	for i, category := range categories {
 		wg.Add(1)
 
@@ -176,39 +236,214 @@ func (s *LedgerService) GetReportSummary(
 		}(i, category)
 	}
 
-	// Ждём завершения всех вычислений.
 	wg.Wait()
 
-	// Останавливаем heartbeat и дожидаемся его завершения.
+	// Останавливаем heartbeat.
 	close(heartbeatDone)
 	<-heartbeatStopped
 
-	// Проверяем отмену исходного HTTP/gRPC-запроса.
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return d.ReportSummaryBudget{}, err
 	}
 
-	// Сначала ищем настоящую ошибку, а не отмену
-	// соседнего запроса, вызванную этой ошибкой.
+	// Проверяем реальные ошибки.
 	for _, err := range errs {
 		if err != nil &&
 			!errors.Is(err, context.Canceled) &&
 			!errors.Is(err, context.DeadlineExceeded) {
-			return nil, fmt.Errorf("failed to calculate report: %w", err)
+			return d.ReportSummaryBudget{}, fmt.Errorf(
+				"failed to calculate report: %w", err,
+			)
 		}
 	}
 
+	// Проверяем отменённые операции.
 	for _, err := range errs {
 		if err != nil {
-			return nil, fmt.Errorf("report calculation interrupted: %w", err)
+			return d.ReportSummaryBudget{}, fmt.Errorf(
+				"report calculation interrupted: %w", err,
+			)
 		}
 	}
 
-	// Собираем итоговую map после завершения всех горутин.
-	summary := make(map[string]float64, len(categories))
-
+	// Формируем отчёт.
 	for i, category := range categories {
-		summary[category] = results[i]
+		spent := results[i]
+
+		// Получаем бюджет категории.
+		budget, err := s.budgets.GetBudgetByCategory(ctx, category)
+
+		var budgetLimit float64
+		var budgetUsage float64
+
+		if err != nil {
+			if !errors.Is(err, d.ErrBudgetNotFound) {
+				return d.ReportSummaryBudget{}, fmt.Errorf(
+					"failed to get budget for category %q: %w",
+					category,
+					err,
+				)
+			}
+		} else {
+			budgetLimit = budget.Limit
+			budgetUsage = calculateBudgetUsage(spent, budgetLimit)
+		}
+
+		summary.Categories = append(
+			summary.Categories,
+			d.CategoryReportBudget{
+				Category:    category,
+				BudgetLimit: budgetLimit,
+				Spent:       spent,
+				BudgetUsage: budgetUsage,
+			},
+		)
+
+		summary.TotalExpenses += spent
+	}
+
+	return summary, nil
+}
+
+type importJob struct {
+	index       int
+	transaction d.Transaction
+}
+
+type importResult struct {
+	index int
+	err   error
+}
+
+func (s *LedgerService) ImportTransactions(
+	ctx context.Context,
+	transactions []d.Transaction,
+	workers int,
+) (d.ImportSummary, error) {
+	summary := d.ImportSummary{
+		Errors: make([]d.ImportError, 0),
+	}
+
+	if err := ctx.Err(); err != nil {
+		return summary, err
+	}
+
+	if len(transactions) == 0 {
+		return summary, nil
+	}
+
+	if workers <= 0 {
+		workers = 1
+	}
+
+	if workers > len(transactions) {
+		workers = len(transactions)
+	}
+
+	jobs := make(chan importJob)
+	results := make(chan importResult, len(transactions))
+
+	var wg sync.WaitGroup
+	wg.Add(workers)
+
+	// Workers
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+
+			for job := range jobs {
+				// Не начинаем новую обработку,
+				// если запрос уже отменён.
+				if err := ctx.Err(); err != nil {
+					results <- importResult{
+						index: job.index,
+						err:   err,
+					}
+					continue
+				}
+
+				_, err := s.AddTransaction(
+					ctx,
+					job.transaction,
+				)
+
+				results <- importResult{
+					index: job.index,
+					err:   err,
+				}
+			}
+		}()
+	}
+
+	// Collector — единственное место,
+	// где изменяется summary.
+	collectorDone := make(chan struct{})
+
+	go func() {
+		defer close(collectorDone)
+
+		for result := range results {
+			if result.err != nil {
+				summary.Rejected++
+
+				summary.Errors = append(
+					summary.Errors,
+					d.ImportError{
+						Index:   result.index,
+						Message: result.err.Error(),
+					},
+				)
+
+				continue
+			}
+
+			summary.Accepted++
+		}
+	}()
+
+	// Отправляем задания.
+sendJobs:
+	for i, transaction := range transactions {
+		select {
+		case <-ctx.Done():
+			// Отмечаем не отправленные задания
+			// как отклонённые из-за отмены.
+			for j := i; j < len(transactions); j++ {
+				results <- importResult{
+					index: j,
+					err:   ctx.Err(),
+				}
+			}
+
+			break sendJobs
+
+		case jobs <- importJob{
+			index:       i,
+			transaction: transaction,
+		}:
+		}
+	}
+
+	// Закрываем jobs после отправки всех заданий.
+	close(jobs)
+
+	// Ждём завершения всех workers.
+	wg.Wait()
+
+	// Workers больше не отправляют результаты.
+	close(results)
+
+	// Ждём, пока collector обработает results.
+	<-collectorDone
+
+	// Ошибки могут прийти в произвольном порядке.
+	sort.Slice(summary.Errors, func(i, j int) bool {
+		return summary.Errors[i].Index <
+			summary.Errors[j].Index
+	})
+
+	if err := ctx.Err(); err != nil {
+		return summary, err
 	}
 
 	return summary, nil

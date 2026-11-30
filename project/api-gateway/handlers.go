@@ -244,5 +244,86 @@ func (s *Server) reportSummaryHandler(
 		return
 	}
 
-	writeJSON(w, http.StatusOK, summary)
+	response := api.ReportSummaryResponse{
+		Categories:    make([]api.CategoryReportResponse, 0, len(summary.Categories)),
+		TotalExpenses: summary.TotalExpenses,
+	}
+
+	for _, category := range summary.Categories {
+		response.Categories = append(response.Categories, api.CategoryReportResponse{
+			Category:    category.Category,
+			BudgetLimit: category.BudgetLimit,
+			Spent:       category.Spent,
+			BudgetUsage: category.BudgetUsage,
+		})
+	}
+
+	writeJSON(w, http.StatusOK, response)
+}
+
+func (s *Server) bulkImportTransactionsHandler(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+			"error": "method not allowed",
+		})
+		return
+	}
+
+	var req api.BulkImportRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid JSON",
+		})
+		return
+	}
+
+	if len(req.Transactions) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "transactions must not be empty",
+		})
+		return
+	}
+
+	transactions := make([]ledger.Transaction, 0, len(req.Transactions))
+
+	for _, item := range req.Transactions {
+		transactions = append(transactions, ledger.Transaction{
+			Amount:      item.Amount,
+			Category:    item.Category,
+			Description: item.Description,
+			Date:        item.Date,
+		})
+	}
+
+	summary, err := s.ledger.ImportTransactions(
+		r.Context(),
+		transactions,
+		req.Workers,
+	)
+
+	if err != nil {
+		log.Printf("bulk import transactions: %v", err)
+		writeLedgerError(w, err)
+		return
+	}
+
+	response := api.ImportSummaryResponse{
+		Accepted: summary.Accepted,
+		Rejected: summary.Rejected,
+		Errors:   make([]api.ImportErrorResponse, 0, len(summary.Errors)),
+	}
+
+	for _, item := range summary.Errors {
+		response.Errors = append(response.Errors, api.ImportErrorResponse{
+			Index:   item.Index,
+			Message: item.Message,
+		})
+	}
+
+	writeJSON(w, http.StatusOK, response)
 }

@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.2
-// source: proto/ledger/v1/ledger.proto
+// source: ledger/v1/ledger.proto
 
 package ledgerv1
 
@@ -19,12 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LedgerService_Ping_FullMethodName             = "/ledger.v1.LedgerService/Ping"
-	LedgerService_AddTransaction_FullMethodName   = "/ledger.v1.LedgerService/AddTransaction"
-	LedgerService_ListTransactions_FullMethodName = "/ledger.v1.LedgerService/ListTransactions"
-	LedgerService_SetBudget_FullMethodName        = "/ledger.v1.LedgerService/SetBudget"
-	LedgerService_ListBudgets_FullMethodName      = "/ledger.v1.LedgerService/ListBudgets"
-	LedgerService_GetReportSummary_FullMethodName = "/ledger.v1.LedgerService/GetReportSummary"
+	LedgerService_Ping_FullMethodName               = "/ledger.v1.LedgerService/Ping"
+	LedgerService_AddTransaction_FullMethodName     = "/ledger.v1.LedgerService/AddTransaction"
+	LedgerService_ListTransactions_FullMethodName   = "/ledger.v1.LedgerService/ListTransactions"
+	LedgerService_SetBudget_FullMethodName          = "/ledger.v1.LedgerService/SetBudget"
+	LedgerService_ListBudgets_FullMethodName        = "/ledger.v1.LedgerService/ListBudgets"
+	LedgerService_GetReportSummary_FullMethodName   = "/ledger.v1.LedgerService/GetReportSummary"
+	LedgerService_ImportTransactions_FullMethodName = "/ledger.v1.LedgerService/ImportTransactions"
 )
 
 // LedgerServiceClient is the client API for LedgerService service.
@@ -37,6 +38,7 @@ type LedgerServiceClient interface {
 	SetBudget(ctx context.Context, in *SetBudgetRequest, opts ...grpc.CallOption) (*BudgetResponse, error)
 	ListBudgets(ctx context.Context, in *ListBudgetsRequest, opts ...grpc.CallOption) (*ListBudgetsResponse, error)
 	GetReportSummary(ctx context.Context, in *GetReportSummaryRequest, opts ...grpc.CallOption) (*GetReportSummaryResponse, error)
+	ImportTransactions(ctx context.Context, in *ImportTransactionsRequest, opts ...grpc.CallOption) (*ImportTransactionsResponse, error)
 }
 
 type ledgerServiceClient struct {
@@ -107,6 +109,16 @@ func (c *ledgerServiceClient) GetReportSummary(ctx context.Context, in *GetRepor
 	return out, nil
 }
 
+func (c *ledgerServiceClient) ImportTransactions(ctx context.Context, in *ImportTransactionsRequest, opts ...grpc.CallOption) (*ImportTransactionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImportTransactionsResponse)
+	err := c.cc.Invoke(ctx, LedgerService_ImportTransactions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LedgerServiceServer is the server API for LedgerService service.
 // All implementations must embed UnimplementedLedgerServiceServer
 // for forward compatibility.
@@ -117,6 +129,7 @@ type LedgerServiceServer interface {
 	SetBudget(context.Context, *SetBudgetRequest) (*BudgetResponse, error)
 	ListBudgets(context.Context, *ListBudgetsRequest) (*ListBudgetsResponse, error)
 	GetReportSummary(context.Context, *GetReportSummaryRequest) (*GetReportSummaryResponse, error)
+	ImportTransactions(context.Context, *ImportTransactionsRequest) (*ImportTransactionsResponse, error)
 	mustEmbedUnimplementedLedgerServiceServer()
 }
 
@@ -144,6 +157,9 @@ func (UnimplementedLedgerServiceServer) ListBudgets(context.Context, *ListBudget
 }
 func (UnimplementedLedgerServiceServer) GetReportSummary(context.Context, *GetReportSummaryRequest) (*GetReportSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetReportSummary not implemented")
+}
+func (UnimplementedLedgerServiceServer) ImportTransactions(context.Context, *ImportTransactionsRequest) (*ImportTransactionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImportTransactions not implemented")
 }
 func (UnimplementedLedgerServiceServer) mustEmbedUnimplementedLedgerServiceServer() {}
 func (UnimplementedLedgerServiceServer) testEmbeddedByValue()                       {}
@@ -274,6 +290,24 @@ func _LedgerService_GetReportSummary_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LedgerService_ImportTransactions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImportTransactionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LedgerServiceServer).ImportTransactions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LedgerService_ImportTransactions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LedgerServiceServer).ImportTransactions(ctx, req.(*ImportTransactionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LedgerService_ServiceDesc is the grpc.ServiceDesc for LedgerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -305,7 +339,11 @@ var LedgerService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetReportSummary",
 			Handler:    _LedgerService_GetReportSummary_Handler,
 		},
+		{
+			MethodName: "ImportTransactions",
+			Handler:    _LedgerService_ImportTransactions_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/ledger/v1/ledger.proto",
+	Metadata: "ledger/v1/ledger.proto",
 }

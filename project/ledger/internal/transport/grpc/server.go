@@ -170,9 +170,84 @@ func (s *Server) GetReportSummary(
 		return nil, mapError(err)
 	}
 
-	return &ledgerv1.GetReportSummaryResponse{
-		Summary: summary,
-	}, nil
+	response := &ledgerv1.GetReportSummaryResponse{
+		Categories:    make([]*ledgerv1.CategoryReportBudget, 0, len(summary.Categories)),
+		TotalExpenses: summary.TotalExpenses,
+	}
+
+	for _, category := range summary.Categories {
+		response.Categories = append(
+			response.Categories,
+			&ledgerv1.CategoryReportBudget{
+				Category:    category.Category,
+				BudgetLimit: category.BudgetLimit,
+				Spent:       category.Spent,
+				BudgetUsage: category.BudgetUsage,
+			},
+		)
+	}
+
+	return response, nil
+}
+
+func (s *Server) ImportTransactions(
+	ctx context.Context,
+	req *ledgerv1.ImportTransactionsRequest,
+) (*ledgerv1.ImportTransactionsResponse, error) {
+	if req == nil {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"request is required",
+		)
+	}
+
+	transactions := make([]d.Transaction, 0, len(req.Transactions))
+
+	for _, item := range req.Transactions {
+		var tx d.Transaction
+
+		if item != nil {
+			tx = d.Transaction{
+				Amount:      item.Amount,
+				Category:    item.Category,
+				Description: item.Description,
+			}
+
+			if item.Date != nil && item.Date.IsValid() {
+				tx.Date = item.Date.AsTime()
+			}
+		}
+
+		transactions = append(transactions, tx)
+	}
+
+	summary, err := s.service.ImportTransactions(
+		ctx,
+		transactions,
+		int(req.Workers),
+	)
+
+	if err != nil {
+		return nil, mapError(err)
+	}
+
+	response := &ledgerv1.ImportTransactionsResponse{
+		Accepted: int32(summary.Accepted),
+		Rejected: int32(summary.Rejected),
+		Errors:   make([]*ledgerv1.ImportError, 0, len(summary.Errors)),
+	}
+
+	for _, importErr := range summary.Errors {
+		response.Errors = append(
+			response.Errors,
+			&ledgerv1.ImportError{
+				Index:   int32(importErr.Index),
+				Message: importErr.Message,
+			},
+		)
+	}
+
+	return response, nil
 }
 
 func mapError(err error) error {

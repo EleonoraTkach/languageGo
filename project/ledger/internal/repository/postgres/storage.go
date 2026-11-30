@@ -187,6 +187,49 @@ func (s *Storage) GetSpentByCategory(
 	return spent, nil
 }
 
+func (s *Storage) GetSpentByAllCategories(
+	ctx context.Context,
+) (map[string]float64, error) {
+	rows, err := s.db.QueryContext(
+		ctx,
+		`SELECT category, COALESCE(SUM(amount), 0)
+         FROM expenses
+         GROUP BY category`,
+	)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"failed to get expenses by categories: %w",
+			err,
+		)
+	}
+	defer rows.Close()
+
+	spent := make(map[string]float64)
+
+	for rows.Next() {
+		var category string
+		var amount float64
+
+		if err := rows.Scan(&category, &amount); err != nil {
+			return nil, fmt.Errorf(
+				"failed to scan category expenses: %w",
+				err,
+			)
+		}
+
+		spent[category] = amount
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf(
+			"failed to iterate category expenses: %w",
+			err,
+		)
+	}
+
+	return spent, nil
+}
+
 func (s *Storage) GetCategories(
 	ctx context.Context,
 ) ([]string, error) {

@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.2
-// source: proto/ledger/v1/ledger.proto
+// source: ledger/v1/ledger.proto
 
 package ledgerv1
 
@@ -30,7 +30,7 @@ type PingRequest struct {
 
 func (x *PingRequest) Reset() {
 	*x = PingRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[0]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +42,7 @@ func (x *PingRequest) String() string {
 func (*PingRequest) ProtoMessage() {}
 
 func (x *PingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[0]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +55,7 @@ func (x *PingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingRequest.ProtoReflect.Descriptor instead.
 func (*PingRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{0}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{0}
 }
 
 type PingResponse struct {
@@ -67,7 +67,7 @@ type PingResponse struct {
 
 func (x *PingResponse) Reset() {
 	*x = PingResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[1]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -79,7 +79,7 @@ func (x *PingResponse) String() string {
 func (*PingResponse) ProtoMessage() {}
 
 func (x *PingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[1]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -92,7 +92,7 @@ func (x *PingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingResponse.ProtoReflect.Descriptor instead.
 func (*PingResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{1}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PingResponse) GetStatus() string {
@@ -114,7 +114,7 @@ type AddTransactionRequest struct {
 
 func (x *AddTransactionRequest) Reset() {
 	*x = AddTransactionRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[2]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -126,7 +126,7 @@ func (x *AddTransactionRequest) String() string {
 func (*AddTransactionRequest) ProtoMessage() {}
 
 func (x *AddTransactionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[2]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -139,7 +139,7 @@ func (x *AddTransactionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTransactionRequest.ProtoReflect.Descriptor instead.
 func (*AddTransactionRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{2}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *AddTransactionRequest) GetAmount() float64 {
@@ -183,7 +183,7 @@ type TransactionResponse struct {
 
 func (x *TransactionResponse) Reset() {
 	*x = TransactionResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[3]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -195,7 +195,7 @@ func (x *TransactionResponse) String() string {
 func (*TransactionResponse) ProtoMessage() {}
 
 func (x *TransactionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[3]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -208,7 +208,7 @@ func (x *TransactionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionResponse.ProtoReflect.Descriptor instead.
 func (*TransactionResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{3}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *TransactionResponse) GetId() int64 {
@@ -254,7 +254,7 @@ type ListTransactionsRequest struct {
 
 func (x *ListTransactionsRequest) Reset() {
 	*x = ListTransactionsRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[4]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -266,7 +266,7 @@ func (x *ListTransactionsRequest) String() string {
 func (*ListTransactionsRequest) ProtoMessage() {}
 
 func (x *ListTransactionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[4]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -279,7 +279,7 @@ func (x *ListTransactionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransactionsRequest.ProtoReflect.Descriptor instead.
 func (*ListTransactionsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{4}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{4}
 }
 
 type ListTransactionsResponse struct {
@@ -291,7 +291,7 @@ type ListTransactionsResponse struct {
 
 func (x *ListTransactionsResponse) Reset() {
 	*x = ListTransactionsResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[5]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -303,7 +303,7 @@ func (x *ListTransactionsResponse) String() string {
 func (*ListTransactionsResponse) ProtoMessage() {}
 
 func (x *ListTransactionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[5]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -316,7 +316,7 @@ func (x *ListTransactionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransactionsResponse.ProtoReflect.Descriptor instead.
 func (*ListTransactionsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{5}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListTransactionsResponse) GetTransactions() []*TransactionResponse {
@@ -336,7 +336,7 @@ type SetBudgetRequest struct {
 
 func (x *SetBudgetRequest) Reset() {
 	*x = SetBudgetRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[6]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -348,7 +348,7 @@ func (x *SetBudgetRequest) String() string {
 func (*SetBudgetRequest) ProtoMessage() {}
 
 func (x *SetBudgetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[6]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -361,7 +361,7 @@ func (x *SetBudgetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBudgetRequest.ProtoReflect.Descriptor instead.
 func (*SetBudgetRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{6}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SetBudgetRequest) GetCategory() string {
@@ -388,7 +388,7 @@ type BudgetResponse struct {
 
 func (x *BudgetResponse) Reset() {
 	*x = BudgetResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[7]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -400,7 +400,7 @@ func (x *BudgetResponse) String() string {
 func (*BudgetResponse) ProtoMessage() {}
 
 func (x *BudgetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[7]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -413,7 +413,7 @@ func (x *BudgetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BudgetResponse.ProtoReflect.Descriptor instead.
 func (*BudgetResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{7}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *BudgetResponse) GetCategory() string {
@@ -438,7 +438,7 @@ type ListBudgetsRequest struct {
 
 func (x *ListBudgetsRequest) Reset() {
 	*x = ListBudgetsRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[8]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -450,7 +450,7 @@ func (x *ListBudgetsRequest) String() string {
 func (*ListBudgetsRequest) ProtoMessage() {}
 
 func (x *ListBudgetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[8]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -463,7 +463,7 @@ func (x *ListBudgetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBudgetsRequest.ProtoReflect.Descriptor instead.
 func (*ListBudgetsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{8}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{8}
 }
 
 type ListBudgetsResponse struct {
@@ -475,7 +475,7 @@ type ListBudgetsResponse struct {
 
 func (x *ListBudgetsResponse) Reset() {
 	*x = ListBudgetsResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[9]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +487,7 @@ func (x *ListBudgetsResponse) String() string {
 func (*ListBudgetsResponse) ProtoMessage() {}
 
 func (x *ListBudgetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[9]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +500,7 @@ func (x *ListBudgetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBudgetsResponse.ProtoReflect.Descriptor instead.
 func (*ListBudgetsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{9}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListBudgetsResponse) GetBudgets() []*BudgetResponse {
@@ -508,6 +508,74 @@ func (x *ListBudgetsResponse) GetBudgets() []*BudgetResponse {
 		return x.Budgets
 	}
 	return nil
+}
+
+type CategoryReportBudget struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Category      string                 `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
+	BudgetLimit   float64                `protobuf:"fixed64,2,opt,name=budget_limit,json=budgetLimit,proto3" json:"budget_limit,omitempty"`
+	Spent         float64                `protobuf:"fixed64,3,opt,name=spent,proto3" json:"spent,omitempty"`
+	BudgetUsage   float64                `protobuf:"fixed64,4,opt,name=budget_usage,json=budgetUsage,proto3" json:"budget_usage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CategoryReportBudget) Reset() {
+	*x = CategoryReportBudget{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CategoryReportBudget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CategoryReportBudget) ProtoMessage() {}
+
+func (x *CategoryReportBudget) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CategoryReportBudget.ProtoReflect.Descriptor instead.
+func (*CategoryReportBudget) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CategoryReportBudget) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *CategoryReportBudget) GetBudgetLimit() float64 {
+	if x != nil {
+		return x.BudgetLimit
+	}
+	return 0
+}
+
+func (x *CategoryReportBudget) GetSpent() float64 {
+	if x != nil {
+		return x.Spent
+	}
+	return 0
+}
+
+func (x *CategoryReportBudget) GetBudgetUsage() float64 {
+	if x != nil {
+		return x.BudgetUsage
+	}
+	return 0
 }
 
 type GetReportSummaryRequest struct {
@@ -520,7 +588,7 @@ type GetReportSummaryRequest struct {
 
 func (x *GetReportSummaryRequest) Reset() {
 	*x = GetReportSummaryRequest{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[10]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -532,7 +600,7 @@ func (x *GetReportSummaryRequest) String() string {
 func (*GetReportSummaryRequest) ProtoMessage() {}
 
 func (x *GetReportSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[10]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -545,7 +613,7 @@ func (x *GetReportSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReportSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetReportSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{10}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetReportSummaryRequest) GetFrom() *timestamppb.Timestamp {
@@ -563,15 +631,16 @@ func (x *GetReportSummaryRequest) GetTo() *timestamppb.Timestamp {
 }
 
 type GetReportSummaryResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Summary       map[string]float64     `protobuf:"bytes,1,rep,name=summary,proto3" json:"summary,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"fixed64,2,opt,name=value"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Categories    []*CategoryReportBudget `protobuf:"bytes,1,rep,name=categories,proto3" json:"categories,omitempty"`
+	TotalExpenses float64                 `protobuf:"fixed64,2,opt,name=total_expenses,json=totalExpenses,proto3" json:"total_expenses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetReportSummaryResponse) Reset() {
 	*x = GetReportSummaryResponse{}
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[11]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -583,7 +652,7 @@ func (x *GetReportSummaryResponse) String() string {
 func (*GetReportSummaryResponse) ProtoMessage() {}
 
 func (x *GetReportSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_ledger_v1_ledger_proto_msgTypes[11]
+	mi := &file_ledger_v1_ledger_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -596,21 +665,192 @@ func (x *GetReportSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReportSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetReportSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_proto_ledger_v1_ledger_proto_rawDescGZIP(), []int{11}
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *GetReportSummaryResponse) GetSummary() map[string]float64 {
+func (x *GetReportSummaryResponse) GetCategories() []*CategoryReportBudget {
 	if x != nil {
-		return x.Summary
+		return x.Categories
 	}
 	return nil
 }
 
-var File_proto_ledger_v1_ledger_proto protoreflect.FileDescriptor
+func (x *GetReportSummaryResponse) GetTotalExpenses() float64 {
+	if x != nil {
+		return x.TotalExpenses
+	}
+	return 0
+}
 
-const file_proto_ledger_v1_ledger_proto_rawDesc = "" +
+type ImportTransactionsRequest struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Transactions  []*AddTransactionRequest `protobuf:"bytes,1,rep,name=transactions,proto3" json:"transactions,omitempty"`
+	Workers       int32                    `protobuf:"varint,2,opt,name=workers,proto3" json:"workers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportTransactionsRequest) Reset() {
+	*x = ImportTransactionsRequest{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportTransactionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportTransactionsRequest) ProtoMessage() {}
+
+func (x *ImportTransactionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportTransactionsRequest.ProtoReflect.Descriptor instead.
+func (*ImportTransactionsRequest) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ImportTransactionsRequest) GetTransactions() []*AddTransactionRequest {
+	if x != nil {
+		return x.Transactions
+	}
+	return nil
+}
+
+func (x *ImportTransactionsRequest) GetWorkers() int32 {
+	if x != nil {
+		return x.Workers
+	}
+	return 0
+}
+
+type ImportError struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Index         int32                  `protobuf:"varint,1,opt,name=index,proto3" json:"index,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportError) Reset() {
+	*x = ImportError{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportError) ProtoMessage() {}
+
+func (x *ImportError) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportError.ProtoReflect.Descriptor instead.
+func (*ImportError) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ImportError) GetIndex() int32 {
+	if x != nil {
+		return x.Index
+	}
+	return 0
+}
+
+func (x *ImportError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type ImportTransactionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      int32                  `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	Rejected      int32                  `protobuf:"varint,2,opt,name=rejected,proto3" json:"rejected,omitempty"`
+	Errors        []*ImportError         `protobuf:"bytes,3,rep,name=errors,proto3" json:"errors,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportTransactionsResponse) Reset() {
+	*x = ImportTransactionsResponse{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportTransactionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportTransactionsResponse) ProtoMessage() {}
+
+func (x *ImportTransactionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportTransactionsResponse.ProtoReflect.Descriptor instead.
+func (*ImportTransactionsResponse) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ImportTransactionsResponse) GetAccepted() int32 {
+	if x != nil {
+		return x.Accepted
+	}
+	return 0
+}
+
+func (x *ImportTransactionsResponse) GetRejected() int32 {
+	if x != nil {
+		return x.Rejected
+	}
+	return 0
+}
+
+func (x *ImportTransactionsResponse) GetErrors() []*ImportError {
+	if x != nil {
+		return x.Errors
+	}
+	return nil
+}
+
+var File_ledger_v1_ledger_proto protoreflect.FileDescriptor
+
+const file_ledger_v1_ledger_proto_rawDesc = "" +
 	"\n" +
-	"\x1cproto/ledger/v1/ledger.proto\x12\tledger.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\r\n" +
+	"\x16ledger/v1/ledger.proto\x12\tledger.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\r\n" +
 	"\vPingRequest\"&\n" +
 	"\fPingResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\"\x9d\x01\n" +
@@ -636,99 +876,122 @@ const file_proto_ledger_v1_ledger_proto_rawDesc = "" +
 	"\x05limit\x18\x02 \x01(\x01R\x05limit\"\x14\n" +
 	"\x12ListBudgetsRequest\"J\n" +
 	"\x13ListBudgetsResponse\x123\n" +
-	"\abudgets\x18\x01 \x03(\v2\x19.ledger.v1.BudgetResponseR\abudgets\"u\n" +
+	"\abudgets\x18\x01 \x03(\v2\x19.ledger.v1.BudgetResponseR\abudgets\"\x8e\x01\n" +
+	"\x14CategoryReportBudget\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12!\n" +
+	"\fbudget_limit\x18\x02 \x01(\x01R\vbudgetLimit\x12\x14\n" +
+	"\x05spent\x18\x03 \x01(\x01R\x05spent\x12!\n" +
+	"\fbudget_usage\x18\x04 \x01(\x01R\vbudgetUsage\"u\n" +
 	"\x17GetReportSummaryRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xa2\x01\n" +
-	"\x18GetReportSummaryResponse\x12J\n" +
-	"\asummary\x18\x01 \x03(\v20.ledger.v1.GetReportSummaryResponse.SummaryEntryR\asummary\x1a:\n" +
-	"\fSummaryEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x012\xe9\x03\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\x82\x01\n" +
+	"\x18GetReportSummaryResponse\x12?\n" +
+	"\n" +
+	"categories\x18\x01 \x03(\v2\x1f.ledger.v1.CategoryReportBudgetR\n" +
+	"categories\x12%\n" +
+	"\x0etotal_expenses\x18\x02 \x01(\x01R\rtotalExpenses\"{\n" +
+	"\x19ImportTransactionsRequest\x12D\n" +
+	"\ftransactions\x18\x01 \x03(\v2 .ledger.v1.AddTransactionRequestR\ftransactions\x12\x18\n" +
+	"\aworkers\x18\x02 \x01(\x05R\aworkers\"=\n" +
+	"\vImportError\x12\x14\n" +
+	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\x84\x01\n" +
+	"\x1aImportTransactionsResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\x05R\baccepted\x12\x1a\n" +
+	"\brejected\x18\x02 \x01(\x05R\brejected\x12.\n" +
+	"\x06errors\x18\x03 \x03(\v2\x16.ledger.v1.ImportErrorR\x06errors2\xcc\x04\n" +
 	"\rLedgerService\x127\n" +
 	"\x04Ping\x12\x16.ledger.v1.PingRequest\x1a\x17.ledger.v1.PingResponse\x12R\n" +
 	"\x0eAddTransaction\x12 .ledger.v1.AddTransactionRequest\x1a\x1e.ledger.v1.TransactionResponse\x12[\n" +
 	"\x10ListTransactions\x12\".ledger.v1.ListTransactionsRequest\x1a#.ledger.v1.ListTransactionsResponse\x12C\n" +
 	"\tSetBudget\x12\x1b.ledger.v1.SetBudgetRequest\x1a\x19.ledger.v1.BudgetResponse\x12L\n" +
 	"\vListBudgets\x12\x1d.ledger.v1.ListBudgetsRequest\x1a\x1e.ledger.v1.ListBudgetsResponse\x12[\n" +
-	"\x10GetReportSummary\x12\".ledger.v1.GetReportSummaryRequest\x1a#.ledger.v1.GetReportSummaryResponseB$Z\"api-gateway/gen/ledger/v1;ledgerv1b\x06proto3"
+	"\x10GetReportSummary\x12\".ledger.v1.GetReportSummaryRequest\x1a#.ledger.v1.GetReportSummaryResponse\x12a\n" +
+	"\x12ImportTransactions\x12$.ledger.v1.ImportTransactionsRequest\x1a%.ledger.v1.ImportTransactionsResponseB$Z\"api-gateway/gen/ledger/v1;ledgerv1b\x06proto3"
 
 var (
-	file_proto_ledger_v1_ledger_proto_rawDescOnce sync.Once
-	file_proto_ledger_v1_ledger_proto_rawDescData []byte
+	file_ledger_v1_ledger_proto_rawDescOnce sync.Once
+	file_ledger_v1_ledger_proto_rawDescData []byte
 )
 
-func file_proto_ledger_v1_ledger_proto_rawDescGZIP() []byte {
-	file_proto_ledger_v1_ledger_proto_rawDescOnce.Do(func() {
-		file_proto_ledger_v1_ledger_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_ledger_v1_ledger_proto_rawDesc), len(file_proto_ledger_v1_ledger_proto_rawDesc)))
+func file_ledger_v1_ledger_proto_rawDescGZIP() []byte {
+	file_ledger_v1_ledger_proto_rawDescOnce.Do(func() {
+		file_ledger_v1_ledger_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_ledger_v1_ledger_proto_rawDesc), len(file_ledger_v1_ledger_proto_rawDesc)))
 	})
-	return file_proto_ledger_v1_ledger_proto_rawDescData
+	return file_ledger_v1_ledger_proto_rawDescData
 }
 
-var file_proto_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
-var file_proto_ledger_v1_ledger_proto_goTypes = []any{
-	(*PingRequest)(nil),              // 0: ledger.v1.PingRequest
-	(*PingResponse)(nil),             // 1: ledger.v1.PingResponse
-	(*AddTransactionRequest)(nil),    // 2: ledger.v1.AddTransactionRequest
-	(*TransactionResponse)(nil),      // 3: ledger.v1.TransactionResponse
-	(*ListTransactionsRequest)(nil),  // 4: ledger.v1.ListTransactionsRequest
-	(*ListTransactionsResponse)(nil), // 5: ledger.v1.ListTransactionsResponse
-	(*SetBudgetRequest)(nil),         // 6: ledger.v1.SetBudgetRequest
-	(*BudgetResponse)(nil),           // 7: ledger.v1.BudgetResponse
-	(*ListBudgetsRequest)(nil),       // 8: ledger.v1.ListBudgetsRequest
-	(*ListBudgetsResponse)(nil),      // 9: ledger.v1.ListBudgetsResponse
-	(*GetReportSummaryRequest)(nil),  // 10: ledger.v1.GetReportSummaryRequest
-	(*GetReportSummaryResponse)(nil), // 11: ledger.v1.GetReportSummaryResponse
-	nil,                              // 12: ledger.v1.GetReportSummaryResponse.SummaryEntry
-	(*timestamppb.Timestamp)(nil),    // 13: google.protobuf.Timestamp
+var file_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_ledger_v1_ledger_proto_goTypes = []any{
+	(*PingRequest)(nil),                // 0: ledger.v1.PingRequest
+	(*PingResponse)(nil),               // 1: ledger.v1.PingResponse
+	(*AddTransactionRequest)(nil),      // 2: ledger.v1.AddTransactionRequest
+	(*TransactionResponse)(nil),        // 3: ledger.v1.TransactionResponse
+	(*ListTransactionsRequest)(nil),    // 4: ledger.v1.ListTransactionsRequest
+	(*ListTransactionsResponse)(nil),   // 5: ledger.v1.ListTransactionsResponse
+	(*SetBudgetRequest)(nil),           // 6: ledger.v1.SetBudgetRequest
+	(*BudgetResponse)(nil),             // 7: ledger.v1.BudgetResponse
+	(*ListBudgetsRequest)(nil),         // 8: ledger.v1.ListBudgetsRequest
+	(*ListBudgetsResponse)(nil),        // 9: ledger.v1.ListBudgetsResponse
+	(*CategoryReportBudget)(nil),       // 10: ledger.v1.CategoryReportBudget
+	(*GetReportSummaryRequest)(nil),    // 11: ledger.v1.GetReportSummaryRequest
+	(*GetReportSummaryResponse)(nil),   // 12: ledger.v1.GetReportSummaryResponse
+	(*ImportTransactionsRequest)(nil),  // 13: ledger.v1.ImportTransactionsRequest
+	(*ImportError)(nil),                // 14: ledger.v1.ImportError
+	(*ImportTransactionsResponse)(nil), // 15: ledger.v1.ImportTransactionsResponse
+	(*timestamppb.Timestamp)(nil),      // 16: google.protobuf.Timestamp
 }
-var file_proto_ledger_v1_ledger_proto_depIdxs = []int32{
-	13, // 0: ledger.v1.AddTransactionRequest.date:type_name -> google.protobuf.Timestamp
-	13, // 1: ledger.v1.TransactionResponse.date:type_name -> google.protobuf.Timestamp
+var file_ledger_v1_ledger_proto_depIdxs = []int32{
+	16, // 0: ledger.v1.AddTransactionRequest.date:type_name -> google.protobuf.Timestamp
+	16, // 1: ledger.v1.TransactionResponse.date:type_name -> google.protobuf.Timestamp
 	3,  // 2: ledger.v1.ListTransactionsResponse.transactions:type_name -> ledger.v1.TransactionResponse
 	7,  // 3: ledger.v1.ListBudgetsResponse.budgets:type_name -> ledger.v1.BudgetResponse
-	13, // 4: ledger.v1.GetReportSummaryRequest.from:type_name -> google.protobuf.Timestamp
-	13, // 5: ledger.v1.GetReportSummaryRequest.to:type_name -> google.protobuf.Timestamp
-	12, // 6: ledger.v1.GetReportSummaryResponse.summary:type_name -> ledger.v1.GetReportSummaryResponse.SummaryEntry
-	0,  // 7: ledger.v1.LedgerService.Ping:input_type -> ledger.v1.PingRequest
-	2,  // 8: ledger.v1.LedgerService.AddTransaction:input_type -> ledger.v1.AddTransactionRequest
-	4,  // 9: ledger.v1.LedgerService.ListTransactions:input_type -> ledger.v1.ListTransactionsRequest
-	6,  // 10: ledger.v1.LedgerService.SetBudget:input_type -> ledger.v1.SetBudgetRequest
-	8,  // 11: ledger.v1.LedgerService.ListBudgets:input_type -> ledger.v1.ListBudgetsRequest
-	10, // 12: ledger.v1.LedgerService.GetReportSummary:input_type -> ledger.v1.GetReportSummaryRequest
-	1,  // 13: ledger.v1.LedgerService.Ping:output_type -> ledger.v1.PingResponse
-	3,  // 14: ledger.v1.LedgerService.AddTransaction:output_type -> ledger.v1.TransactionResponse
-	5,  // 15: ledger.v1.LedgerService.ListTransactions:output_type -> ledger.v1.ListTransactionsResponse
-	7,  // 16: ledger.v1.LedgerService.SetBudget:output_type -> ledger.v1.BudgetResponse
-	9,  // 17: ledger.v1.LedgerService.ListBudgets:output_type -> ledger.v1.ListBudgetsResponse
-	11, // 18: ledger.v1.LedgerService.GetReportSummary:output_type -> ledger.v1.GetReportSummaryResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	16, // 4: ledger.v1.GetReportSummaryRequest.from:type_name -> google.protobuf.Timestamp
+	16, // 5: ledger.v1.GetReportSummaryRequest.to:type_name -> google.protobuf.Timestamp
+	10, // 6: ledger.v1.GetReportSummaryResponse.categories:type_name -> ledger.v1.CategoryReportBudget
+	2,  // 7: ledger.v1.ImportTransactionsRequest.transactions:type_name -> ledger.v1.AddTransactionRequest
+	14, // 8: ledger.v1.ImportTransactionsResponse.errors:type_name -> ledger.v1.ImportError
+	0,  // 9: ledger.v1.LedgerService.Ping:input_type -> ledger.v1.PingRequest
+	2,  // 10: ledger.v1.LedgerService.AddTransaction:input_type -> ledger.v1.AddTransactionRequest
+	4,  // 11: ledger.v1.LedgerService.ListTransactions:input_type -> ledger.v1.ListTransactionsRequest
+	6,  // 12: ledger.v1.LedgerService.SetBudget:input_type -> ledger.v1.SetBudgetRequest
+	8,  // 13: ledger.v1.LedgerService.ListBudgets:input_type -> ledger.v1.ListBudgetsRequest
+	11, // 14: ledger.v1.LedgerService.GetReportSummary:input_type -> ledger.v1.GetReportSummaryRequest
+	13, // 15: ledger.v1.LedgerService.ImportTransactions:input_type -> ledger.v1.ImportTransactionsRequest
+	1,  // 16: ledger.v1.LedgerService.Ping:output_type -> ledger.v1.PingResponse
+	3,  // 17: ledger.v1.LedgerService.AddTransaction:output_type -> ledger.v1.TransactionResponse
+	5,  // 18: ledger.v1.LedgerService.ListTransactions:output_type -> ledger.v1.ListTransactionsResponse
+	7,  // 19: ledger.v1.LedgerService.SetBudget:output_type -> ledger.v1.BudgetResponse
+	9,  // 20: ledger.v1.LedgerService.ListBudgets:output_type -> ledger.v1.ListBudgetsResponse
+	12, // 21: ledger.v1.LedgerService.GetReportSummary:output_type -> ledger.v1.GetReportSummaryResponse
+	15, // 22: ledger.v1.LedgerService.ImportTransactions:output_type -> ledger.v1.ImportTransactionsResponse
+	16, // [16:23] is the sub-list for method output_type
+	9,  // [9:16] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
-func init() { file_proto_ledger_v1_ledger_proto_init() }
-func file_proto_ledger_v1_ledger_proto_init() {
-	if File_proto_ledger_v1_ledger_proto != nil {
+func init() { file_ledger_v1_ledger_proto_init() }
+func file_ledger_v1_ledger_proto_init() {
+	if File_ledger_v1_ledger_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_ledger_v1_ledger_proto_rawDesc), len(file_proto_ledger_v1_ledger_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ledger_v1_ledger_proto_rawDesc), len(file_ledger_v1_ledger_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_ledger_v1_ledger_proto_goTypes,
-		DependencyIndexes: file_proto_ledger_v1_ledger_proto_depIdxs,
-		MessageInfos:      file_proto_ledger_v1_ledger_proto_msgTypes,
+		GoTypes:           file_ledger_v1_ledger_proto_goTypes,
+		DependencyIndexes: file_ledger_v1_ledger_proto_depIdxs,
+		MessageInfos:      file_ledger_v1_ledger_proto_msgTypes,
 	}.Build()
-	File_proto_ledger_v1_ledger_proto = out.File
-	file_proto_ledger_v1_ledger_proto_goTypes = nil
-	file_proto_ledger_v1_ledger_proto_depIdxs = nil
+	File_ledger_v1_ledger_proto = out.File
+	file_ledger_v1_ledger_proto_goTypes = nil
+	file_ledger_v1_ledger_proto_depIdxs = nil
 }

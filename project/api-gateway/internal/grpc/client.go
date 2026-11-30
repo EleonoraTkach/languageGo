@@ -141,7 +141,7 @@ func (c *Client) GetReportSummary(
 	ctx context.Context,
 	from time.Time,
 	to time.Time,
-) (map[string]float64, error) {
+) (ledger.ReportSummaryBudget, error) {
 	response, err := c.client.GetReportSummary(
 		ctx,
 		&ledgerv1.GetReportSummaryRequest{
@@ -150,8 +150,65 @@ func (c *Client) GetReportSummary(
 		},
 	)
 	if err != nil {
-		return nil, err
+		return ledger.ReportSummaryBudget{}, err
 	}
 
-	return response.GetSummary(), nil
+	summary := ledger.ReportSummaryBudget{
+		Categories:    make([]ledger.CategoryReportBudget, 0, len(response.GetCategories())),
+		TotalExpenses: response.GetTotalExpenses(),
+	}
+
+	for _, category := range response.GetCategories() {
+		summary.Categories = append(summary.Categories, ledger.CategoryReportBudget{
+			Category:    category.GetCategory(),
+			BudgetLimit: category.GetBudgetLimit(),
+			Spent:       category.GetSpent(),
+			BudgetUsage: category.GetBudgetUsage(),
+		})
+	}
+
+	return summary, nil
+}
+
+func (c *Client) ImportTransactions(
+	ctx context.Context,
+	transactions []ledger.Transaction,
+	workers int,
+) (ledger.ImportSummary, error) {
+	request := &ledgerv1.ImportTransactionsRequest{
+		Workers:      int32(workers),
+		Transactions: make([]*ledgerv1.AddTransactionRequest, 0, len(transactions)),
+	}
+
+	for _, tx := range transactions {
+		request.Transactions = append(
+			request.Transactions,
+			&ledgerv1.AddTransactionRequest{
+				Amount:      tx.Amount,
+				Category:    tx.Category,
+				Description: tx.Description,
+				Date:        timestamppb.New(tx.Date),
+			},
+		)
+	}
+
+	response, err := c.client.ImportTransactions(ctx, request)
+	if err != nil {
+		return ledger.ImportSummary{}, err
+	}
+
+	summary := ledger.ImportSummary{
+		Accepted: int(response.GetAccepted()),
+		Rejected: int(response.GetRejected()),
+		Errors:   make([]ledger.ImportError, 0, len(response.GetErrors())),
+	}
+
+	for _, item := range response.GetErrors() {
+		summary.Errors = append(summary.Errors, ledger.ImportError{
+			Index:   int(item.GetIndex()),
+			Message: item.GetMessage(),
+		})
+	}
+
+	return summary, nil
 }

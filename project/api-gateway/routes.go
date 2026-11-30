@@ -48,10 +48,22 @@ func (rt *Router) SetupRoutes() http.Handler {
 		}
 	})
 
+	mux.HandleFunc("/api/transactions/bulk", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost:
+			rt.server.bulkImportTransactionsHandler(w, r)
+		default:
+			w.Header().Set("Allow", "POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+				"error": "method not allowed",
+			})
+		}
+	})
+
 	mux.HandleFunc("/api/reports/summary", rt.server.reportSummaryHandler)
 
 	// Таймаут применяется ко всем маршрутам.
-	handler := timeoutMiddleware(2 * time.Second)(mux)
+	handler := timeoutMiddleware(10 * time.Second)(mux)
 
 	// Логирование охватывает всю обработку запроса.
 	return loggingMiddleware(handler)

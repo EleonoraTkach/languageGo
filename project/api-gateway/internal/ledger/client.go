@@ -18,16 +18,40 @@ type Budget struct {
 	Limit    float64
 }
 
+type CategoryReportBudget struct {
+	Category    string
+	BudgetLimit float64
+	Spent       float64
+	BudgetUsage float64
+}
+
+type ReportSummaryBudget struct {
+	Categories    []CategoryReportBudget
+	TotalExpenses float64
+}
+
+type ImportError struct {
+	Index   int
+	Message string
+}
+
+type ImportSummary struct {
+	Accepted int
+	Rejected int
+	Errors   []ImportError
+}
+
 type Client interface {
 	Ping(ctx context.Context) error
 	AddTransaction(ctx context.Context, tx Transaction) (Transaction, error)
 	ListTransactions(ctx context.Context) ([]Transaction, error)
 	SetBudget(ctx context.Context, budget Budget) (Budget, error)
 	ListBudgets(ctx context.Context) ([]Budget, error)
-
-	GetReportSummary(
+	ImportTransactions(
 		ctx context.Context,
-		from time.Time,
-		to time.Time,
-	) (map[string]float64, error)
+		transactions []Transaction,
+		workers int,
+	) (ImportSummary, error)
+
+	GetReportSummary(ctx context.Context, from time.Time, to time.Time) (ReportSummaryBudget, error)
 }

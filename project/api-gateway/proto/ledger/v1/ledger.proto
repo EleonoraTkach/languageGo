@@ -24,6 +24,9 @@ service LedgerService {
   
   rpc GetReportSummary(GetReportSummaryRequest)
     returns (GetReportSummaryResponse);
+
+  rpc ImportTransactions(ImportTransactionsRequest)
+    returns (ImportTransactionsResponse);  
 }
 
 message PingRequest {}
@@ -69,11 +72,35 @@ message ListBudgetsResponse {
   repeated BudgetResponse budgets = 1;
 }
 
+message CategoryReportBudget {
+  string category = 1;
+  double budget_limit = 2;
+  double spent = 3;
+  double budget_usage = 4;
+}
+
 message GetReportSummaryRequest {
   google.protobuf.Timestamp from = 1;
   google.protobuf.Timestamp to = 2;
 }
 
 message GetReportSummaryResponse {
-  map<string, double> summary = 1;
+  repeated CategoryReportBudget categories = 1;
+  double total_expenses = 2;
+}
+
+message ImportTransactionsRequest {
+  repeated AddTransactionRequest transactions = 1;
+  int32 workers = 2;
+}
+
+message ImportError {
+  int32 index = 1;
+  string message = 2;
+}
+
+message ImportTransactionsResponse {
+  int32 accepted = 1;
+  int32 rejected = 2;
+  repeated ImportError errors = 3;
 }

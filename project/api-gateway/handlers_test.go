@@ -124,24 +124,52 @@ func (m *mockLedger) GetReportSummary(
 	ctx context.Context,
 	from time.Time,
 	to time.Time,
-) (map[string]float64, error) {
+) (ledger.ReportSummaryBudget, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return ledger.ReportSummaryBudget{}, err
 	}
 
-	summary := make(map[string]float64)
+	summary := ledger.ReportSummaryBudget{
+		Categories: make([]ledger.CategoryReportBudget, 0),
+	}
+
+	spentByCategory := make(map[string]float64)
 
 	for _, tx := range m.transactions {
 		if tx.Date.Before(from) {
 			continue
 		}
 
-		// Дата окончания включается в отчёт целиком.
+		// Включаем весь конечный календарный день.
 		if tx.Date.After(to.AddDate(0, 0, 1).Add(-time.Nanosecond)) {
 			continue
 		}
 
-		summary[tx.Category] += tx.Amount
+		spentByCategory[tx.Category] += tx.Amount
+		summary.TotalExpenses += tx.Amount
+	}
+
+	for category, spent := range spentByCategory {
+		var budgetLimit float64
+
+		for _, budget := range m.budgets {
+			if budget.Category == category {
+				budgetLimit = budget.Limit
+				break
+			}
+		}
+
+		var budgetUsage float64
+		if budgetLimit > 0 {
+			budgetUsage = spent / budgetLimit * 100
+		}
+
+		summary.Categories = append(summary.Categories, ledger.CategoryReportBudget{
+			Category:    category,
+			BudgetLimit: budgetLimit,
+			Spent:       spent,
+			BudgetUsage: budgetUsage,
+		})
 	}
 
 	return summary, nil
@@ -154,6 +182,40 @@ func (m *mockLedger) ListBudgets(
 	copy(result, m.budgets)
 
 	return result, nil
+}
+
+func (m *mockLedger) ImportTransactions(
+	ctx context.Context,
+	transactions []ledger.Transaction,
+	workers int,
+) (ledger.ImportSummary, error) {
+	summary := ledger.ImportSummary{
+		Errors: make([]ledger.ImportError, 0),
+	}
+
+	// В тестовом mock обрабатываем записи последовательно:
+	// параллелизм проверяется отдельно на уровне Ledger.
+	_ = workers
+
+	for i, tx := range transactions {
+		if err := ctx.Err(); err != nil {
+			return summary, err
+		}
+
+		_, err := m.AddTransaction(ctx, tx)
+		if err != nil {
+			summary.Rejected++
+			summary.Errors = append(summary.Errors, ledger.ImportError{
+				Index:   i,
+				Message: status.Convert(err).Message(),
+			})
+			continue
+		}
+
+		summary.Accepted++
+	}
+
+	return summary, nil
 }
 
 func newTestRouter() http.Handler {
@@ -512,17 +574,40 @@ func TestReportSummaryHTTP(t *testing.T) {
 		checkStatus(t, rec, http.StatusOK)
 		checkContentType(t, rec)
 
-		var summary map[string]float64
+		var summary struct {
+			Categories []struct {
+				Category    string  `json:"category"`
+				BudgetLimit float64 `json:"budget_limit"`
+				Spent       float64 `json:"spent"`
+				BudgetUsage float64 `json:"budget_usage"`
+			} `json:"categories"`
+			TotalExpenses float64 `json:"total_expenses"`
+		}
+
 		if err := json.Unmarshal(rec.Body.Bytes(), &summary); err != nil {
 			t.Fatalf("invalid JSON: %v", err)
 		}
 
-		if summary["еда"] != 300 {
-			t.Errorf("еда = %v, want 300", summary["еда"])
+		if len(summary.Categories) != 2 {
+			t.Fatalf("categories count = %d, want 2", len(summary.Categories))
 		}
 
-		if summary["транспорт"] != 50 {
-			t.Errorf("транспорт = %v, want 50", summary["транспорт"])
+		categories := make(map[string]float64)
+
+		for _, category := range summary.Categories {
+			categories[category.Category] = category.Spent
+		}
+
+		if categories["еда"] != 300 {
+			t.Errorf("еда spent = %v, want 300", categories["еда"])
+		}
+
+		if categories["транспорт"] != 50 {
+			t.Errorf("транспорт spent = %v, want 50", categories["транспорт"])
+		}
+
+		if summary.TotalExpenses != 350 {
+			t.Errorf("total expenses = %v, want 350", summary.TotalExpenses)
 		}
 	})
 
@@ -560,5 +645,129 @@ func TestReportSummaryHTTP(t *testing.T) {
 
 		checkStatus(t, rec, http.StatusBadRequest)
 		checkErrorJSON(t, rec, "")
+	})
+}
+
+func TestBulkImportTransactionsHTTP(t *testing.T) {
+	handler := newTestRouter()
+
+	t.Run("create_budget", func(t *testing.T) {
+		body := `{
+			"category": "еда",
+			"limit": 150
+		}`
+
+		rec := request(
+			handler,
+			http.MethodPost,
+			"/api/budgets",
+			body,
+		)
+
+		checkStatus(t, rec, http.StatusCreated)
+	})
+
+	t.Run("partial_success", func(t *testing.T) {
+		body := `{
+			"workers": 3,
+			"transactions": [
+				{
+					"amount": 100,
+					"category": "еда",
+					"description": "продукты",
+					"date": "2026-11-30T12:00:00Z"
+				},
+				{
+					"amount": 100,
+					"category": "еда",
+					"description": "ресторан",
+					"date": "2026-11-30T13:00:00Z"
+				},
+				{
+					"amount": 25,
+					"category": "транспорт",
+					"description": "такси",
+					"date": "2026-11-30T14:00:00Z"
+				}
+			]
+		}`
+
+		rec := request(
+			handler,
+			http.MethodPost,
+			"/api/transactions/bulk",
+			body,
+		)
+
+		checkStatus(t, rec, http.StatusOK)
+		checkContentType(t, rec)
+
+		var response api.ImportSummaryResponse
+
+		if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+			t.Fatalf("invalid JSON response: %v", err)
+		}
+
+		if response.Accepted != 2 {
+			t.Errorf("accepted = %d, want 2", response.Accepted)
+		}
+
+		if response.Rejected != 1 {
+			t.Errorf("rejected = %d, want 1", response.Rejected)
+		}
+
+		if len(response.Errors) != 1 {
+			t.Fatalf("errors count = %d, want 1", len(response.Errors))
+		}
+
+		if response.Errors[0].Index != 1 {
+			t.Errorf("error index = %d, want 1", response.Errors[0].Index)
+		}
+	})
+
+	t.Run("empty_transactions", func(t *testing.T) {
+		body := `{
+			"workers": 2,
+			"transactions": []
+		}`
+
+		rec := request(
+			handler,
+			http.MethodPost,
+			"/api/transactions/bulk",
+			body,
+		)
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkContentType(t, rec)
+		checkErrorJSON(t, rec, "")
+	})
+
+	t.Run("bad_json", func(t *testing.T) {
+		rec := request(
+			handler,
+			http.MethodPost,
+			"/api/transactions/bulk",
+			`{"transactions":`,
+		)
+
+		checkStatus(t, rec, http.StatusBadRequest)
+		checkContentType(t, rec)
+		checkErrorJSON(t, rec, "")
+	})
+
+	t.Run("method_not_allowed", func(t *testing.T) {
+		rec := request(
+			handler,
+			http.MethodGet,
+			"/api/transactions/bulk",
+			"",
+		)
+
+		checkStatus(t, rec, http.StatusMethodNotAllowed)
+
+		if got := rec.Header().Get("Allow"); got != "POST" {
+			t.Errorf("Allow = %q, want POST", got)
+		}
 	})
 }
