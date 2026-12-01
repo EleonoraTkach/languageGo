@@ -212,3 +212,17 @@ func (c *Client) ImportTransactions(
 
 	return summary, nil
 }
+
+func (c *Client) ExportTransactions(
+	ctx context.Context,
+) ([]byte, error) {
+	response, err := c.client.ExportTransactions(
+		ctx,
+		&ledgerv1.ExportTransactionsRequest{},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return response.GetCsvData(), nil
+}

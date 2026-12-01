@@ -60,7 +60,12 @@ func (rt *Router) SetupRoutes() http.Handler {
 		}
 	})
 
-	mux.HandleFunc("/api/reports/summary", rt.server.reportSummaryHandler)
+	mux.HandleFunc("/api/reports/summary", func(w http.ResponseWriter, r *http.Request) {
+		rt.server.reportSummaryHandler(w, r)
+	})
+	mux.HandleFunc("/api/transactions/export.csv", func(w http.ResponseWriter, r *http.Request) {
+		rt.server.exportTransactionsHandler(w, r)
+	})
 
 	// Таймаут применяется ко всем маршрутам.
 	handler := timeoutMiddleware(10 * time.Second)(mux)

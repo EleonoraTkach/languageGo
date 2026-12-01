@@ -27,6 +27,9 @@ service LedgerService {
 
   rpc ImportTransactions(ImportTransactionsRequest)
     returns (ImportTransactionsResponse);  
+
+  rpc ExportTransactions(ExportTransactionsRequest)
+    returns (ExportTransactionsResponse);
 }
 
 message PingRequest {}
@@ -103,4 +106,10 @@ message ImportTransactionsResponse {
   int32 accepted = 1;
   int32 rejected = 2;
   repeated ImportError errors = 3;
+}
+
+message ExportTransactionsRequest {}
+
+message ExportTransactionsResponse {
+  bytes csv_data = 1;
 }

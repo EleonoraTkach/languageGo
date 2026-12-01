@@ -1,11 +1,14 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"errors"
 	"fmt"
 	"log"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -447,4 +450,72 @@ sendJobs:
 	}
 
 	return summary, nil
+}
+
+func (s *LedgerService) ExportTransactions(
+	ctx context.Context,
+) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	transactions, err := s.transactions.ListTransactions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"failed to get transactions for export: %w",
+			err,
+		)
+	}
+
+	var buffer bytes.Buffer
+	writer := csv.NewWriter(&buffer)
+
+	// Заголовки CSV.
+	header := []string{
+		"id",
+		"amount",
+		"category",
+		"description",
+		"date",
+	}
+
+	if err := writer.Write(header); err != nil {
+		return nil, fmt.Errorf(
+			"failed to write CSV header: %w",
+			err,
+		)
+	}
+
+	// Записываем транзакции.
+	for _, tx := range transactions {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+
+		record := []string{
+			strconv.Itoa(tx.ID),
+			strconv.FormatFloat(tx.Amount, 'f', 2, 64),
+			tx.Category,
+			tx.Description,
+			tx.Date.Format(time.RFC3339),
+		}
+
+		if err := writer.Write(record); err != nil {
+			return nil, fmt.Errorf(
+				"failed to write CSV record: %w",
+				err,
+			)
+		}
+	}
+
+	writer.Flush()
+
+	if err := writer.Error(); err != nil {
+		return nil, fmt.Errorf(
+			"failed to flush CSV: %w",
+			err,
+		)
+	}
+
+	return buffer.Bytes(), nil
 }

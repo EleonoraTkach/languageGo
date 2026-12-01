@@ -17,4 +17,5 @@ type Service interface {
 	GetReportSummary(ctx context.Context, from time.Time, to time.Time) (d.ReportSummaryBudget, error)
 
 	ImportTransactions(ctx context.Context, transactions []d.Transaction, workers int) (d.ImportSummary, error)
+	ExportTransactions(ctx context.Context) ([]byte, error)
 }

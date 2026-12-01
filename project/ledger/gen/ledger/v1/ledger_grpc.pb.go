@@ -26,6 +26,7 @@ const (
 	LedgerService_ListBudgets_FullMethodName        = "/ledger.v1.LedgerService/ListBudgets"
 	LedgerService_GetReportSummary_FullMethodName   = "/ledger.v1.LedgerService/GetReportSummary"
 	LedgerService_ImportTransactions_FullMethodName = "/ledger.v1.LedgerService/ImportTransactions"
+	LedgerService_ExportTransactions_FullMethodName = "/ledger.v1.LedgerService/ExportTransactions"
 )
 
 // LedgerServiceClient is the client API for LedgerService service.
@@ -39,6 +40,7 @@ type LedgerServiceClient interface {
 	ListBudgets(ctx context.Context, in *ListBudgetsRequest, opts ...grpc.CallOption) (*ListBudgetsResponse, error)
 	GetReportSummary(ctx context.Context, in *GetReportSummaryRequest, opts ...grpc.CallOption) (*GetReportSummaryResponse, error)
 	ImportTransactions(ctx context.Context, in *ImportTransactionsRequest, opts ...grpc.CallOption) (*ImportTransactionsResponse, error)
+	ExportTransactions(ctx context.Context, in *ExportTransactionsRequest, opts ...grpc.CallOption) (*ExportTransactionsResponse, error)
 }
 
 type ledgerServiceClient struct {
@@ -119,6 +121,16 @@ func (c *ledgerServiceClient) ImportTransactions(ctx context.Context, in *Import
 	return out, nil
 }
 
+func (c *ledgerServiceClient) ExportTransactions(ctx context.Context, in *ExportTransactionsRequest, opts ...grpc.CallOption) (*ExportTransactionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportTransactionsResponse)
+	err := c.cc.Invoke(ctx, LedgerService_ExportTransactions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LedgerServiceServer is the server API for LedgerService service.
 // All implementations must embed UnimplementedLedgerServiceServer
 // for forward compatibility.
@@ -130,6 +142,7 @@ type LedgerServiceServer interface {
 	ListBudgets(context.Context, *ListBudgetsRequest) (*ListBudgetsResponse, error)
 	GetReportSummary(context.Context, *GetReportSummaryRequest) (*GetReportSummaryResponse, error)
 	ImportTransactions(context.Context, *ImportTransactionsRequest) (*ImportTransactionsResponse, error)
+	ExportTransactions(context.Context, *ExportTransactionsRequest) (*ExportTransactionsResponse, error)
 	mustEmbedUnimplementedLedgerServiceServer()
 }
 
@@ -160,6 +173,9 @@ func (UnimplementedLedgerServiceServer) GetReportSummary(context.Context, *GetRe
 }
 func (UnimplementedLedgerServiceServer) ImportTransactions(context.Context, *ImportTransactionsRequest) (*ImportTransactionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ImportTransactions not implemented")
+}
+func (UnimplementedLedgerServiceServer) ExportTransactions(context.Context, *ExportTransactionsRequest) (*ExportTransactionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportTransactions not implemented")
 }
 func (UnimplementedLedgerServiceServer) mustEmbedUnimplementedLedgerServiceServer() {}
 func (UnimplementedLedgerServiceServer) testEmbeddedByValue()                       {}
@@ -308,6 +324,24 @@ func _LedgerService_ImportTransactions_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LedgerService_ExportTransactions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExportTransactionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LedgerServiceServer).ExportTransactions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LedgerService_ExportTransactions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LedgerServiceServer).ExportTransactions(ctx, req.(*ExportTransactionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LedgerService_ServiceDesc is the grpc.ServiceDesc for LedgerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -342,6 +376,10 @@ var LedgerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ImportTransactions",
 			Handler:    _LedgerService_ImportTransactions_Handler,
+		},
+		{
+			MethodName: "ExportTransactions",
+			Handler:    _LedgerService_ExportTransactions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

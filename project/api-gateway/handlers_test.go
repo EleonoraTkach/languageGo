@@ -19,7 +19,6 @@ import (
 
 const jsonContentType = "application/json; charset=utf-8"
 
-// mockLedger имитирует удалённый Ledger.
 type mockLedger struct {
 	budgets      []ledger.Budget
 	transactions []ledger.Transaction
@@ -216,6 +215,12 @@ func (m *mockLedger) ImportTransactions(
 	}
 
 	return summary, nil
+}
+
+func (m *mockLedger) ExportTransactions(
+	ctx context.Context,
+) ([]byte, error) {
+	return []byte("id,amount,category,description,date\n"), nil
 }
 
 func newTestRouter() http.Handler {

@@ -52,6 +52,7 @@ type Client interface {
 		transactions []Transaction,
 		workers int,
 	) (ImportSummary, error)
+	ExportTransactions(ctx context.Context) ([]byte, error)
 
 	GetReportSummary(ctx context.Context, from time.Time, to time.Time) (ReportSummaryBudget, error)
 }

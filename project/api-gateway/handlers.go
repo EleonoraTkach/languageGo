@@ -327,3 +327,35 @@ func (s *Server) bulkImportTransactionsHandler(
 
 	writeJSON(w, http.StatusOK, response)
 }
+
+func (s *Server) exportTransactionsHandler(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+			"error": "method not allowed",
+		})
+		return
+	}
+
+	csvData, err := s.ledger.ExportTransactions(r.Context())
+	if err != nil {
+		log.Printf("export transactions: %v", err)
+		writeLedgerError(w, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set(
+		"Content-Disposition",
+		`attachment; filename="transactions.csv"`,
+	)
+
+	w.WriteHeader(http.StatusOK)
+
+	if _, err := w.Write(csvData); err != nil {
+		log.Printf("write CSV response: %v", err)
+	}
+}

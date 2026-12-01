@@ -846,6 +846,86 @@ func (x *ImportTransactionsResponse) GetErrors() []*ImportError {
 	return nil
 }
 
+type ExportTransactionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportTransactionsRequest) Reset() {
+	*x = ExportTransactionsRequest{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportTransactionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportTransactionsRequest) ProtoMessage() {}
+
+func (x *ExportTransactionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportTransactionsRequest.ProtoReflect.Descriptor instead.
+func (*ExportTransactionsRequest) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{16}
+}
+
+type ExportTransactionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CsvData       []byte                 `protobuf:"bytes,1,opt,name=csv_data,json=csvData,proto3" json:"csv_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportTransactionsResponse) Reset() {
+	*x = ExportTransactionsResponse{}
+	mi := &file_ledger_v1_ledger_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportTransactionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportTransactionsResponse) ProtoMessage() {}
+
+func (x *ExportTransactionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ledger_v1_ledger_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportTransactionsResponse.ProtoReflect.Descriptor instead.
+func (*ExportTransactionsResponse) Descriptor() ([]byte, []int) {
+	return file_ledger_v1_ledger_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ExportTransactionsResponse) GetCsvData() []byte {
+	if x != nil {
+		return x.CsvData
+	}
+	return nil
+}
+
 var File_ledger_v1_ledger_proto protoreflect.FileDescriptor
 
 const file_ledger_v1_ledger_proto_rawDesc = "" +
@@ -899,7 +979,10 @@ const file_ledger_v1_ledger_proto_rawDesc = "" +
 	"\x1aImportTransactionsResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\x05R\baccepted\x12\x1a\n" +
 	"\brejected\x18\x02 \x01(\x05R\brejected\x12.\n" +
-	"\x06errors\x18\x03 \x03(\v2\x16.ledger.v1.ImportErrorR\x06errors2\xcc\x04\n" +
+	"\x06errors\x18\x03 \x03(\v2\x16.ledger.v1.ImportErrorR\x06errors\"\x1b\n" +
+	"\x19ExportTransactionsRequest\"7\n" +
+	"\x1aExportTransactionsResponse\x12\x19\n" +
+	"\bcsv_data\x18\x01 \x01(\fR\acsvData2\xaf\x05\n" +
 	"\rLedgerService\x127\n" +
 	"\x04Ping\x12\x16.ledger.v1.PingRequest\x1a\x17.ledger.v1.PingResponse\x12R\n" +
 	"\x0eAddTransaction\x12 .ledger.v1.AddTransactionRequest\x1a\x1e.ledger.v1.TransactionResponse\x12[\n" +
@@ -907,7 +990,8 @@ const file_ledger_v1_ledger_proto_rawDesc = "" +
 	"\tSetBudget\x12\x1b.ledger.v1.SetBudgetRequest\x1a\x19.ledger.v1.BudgetResponse\x12L\n" +
 	"\vListBudgets\x12\x1d.ledger.v1.ListBudgetsRequest\x1a\x1e.ledger.v1.ListBudgetsResponse\x12[\n" +
 	"\x10GetReportSummary\x12\".ledger.v1.GetReportSummaryRequest\x1a#.ledger.v1.GetReportSummaryResponse\x12a\n" +
-	"\x12ImportTransactions\x12$.ledger.v1.ImportTransactionsRequest\x1a%.ledger.v1.ImportTransactionsResponseB$Z\"api-gateway/gen/ledger/v1;ledgerv1b\x06proto3"
+	"\x12ImportTransactions\x12$.ledger.v1.ImportTransactionsRequest\x1a%.ledger.v1.ImportTransactionsResponse\x12a\n" +
+	"\x12ExportTransactions\x12$.ledger.v1.ExportTransactionsRequest\x1a%.ledger.v1.ExportTransactionsResponseB$Z\"api-gateway/gen/ledger/v1;ledgerv1b\x06proto3"
 
 var (
 	file_ledger_v1_ledger_proto_rawDescOnce sync.Once
@@ -921,7 +1005,7 @@ func file_ledger_v1_ledger_proto_rawDescGZIP() []byte {
 	return file_ledger_v1_ledger_proto_rawDescData
 }
 
-var file_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_ledger_v1_ledger_proto_goTypes = []any{
 	(*PingRequest)(nil),                // 0: ledger.v1.PingRequest
 	(*PingResponse)(nil),               // 1: ledger.v1.PingResponse
@@ -939,15 +1023,17 @@ var file_ledger_v1_ledger_proto_goTypes = []any{
 	(*ImportTransactionsRequest)(nil),  // 13: ledger.v1.ImportTransactionsRequest
 	(*ImportError)(nil),                // 14: ledger.v1.ImportError
 	(*ImportTransactionsResponse)(nil), // 15: ledger.v1.ImportTransactionsResponse
-	(*timestamppb.Timestamp)(nil),      // 16: google.protobuf.Timestamp
+	(*ExportTransactionsRequest)(nil),  // 16: ledger.v1.ExportTransactionsRequest
+	(*ExportTransactionsResponse)(nil), // 17: ledger.v1.ExportTransactionsResponse
+	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
 }
 var file_ledger_v1_ledger_proto_depIdxs = []int32{
-	16, // 0: ledger.v1.AddTransactionRequest.date:type_name -> google.protobuf.Timestamp
-	16, // 1: ledger.v1.TransactionResponse.date:type_name -> google.protobuf.Timestamp
+	18, // 0: ledger.v1.AddTransactionRequest.date:type_name -> google.protobuf.Timestamp
+	18, // 1: ledger.v1.TransactionResponse.date:type_name -> google.protobuf.Timestamp
 	3,  // 2: ledger.v1.ListTransactionsResponse.transactions:type_name -> ledger.v1.TransactionResponse
 	7,  // 3: ledger.v1.ListBudgetsResponse.budgets:type_name -> ledger.v1.BudgetResponse
-	16, // 4: ledger.v1.GetReportSummaryRequest.from:type_name -> google.protobuf.Timestamp
-	16, // 5: ledger.v1.GetReportSummaryRequest.to:type_name -> google.protobuf.Timestamp
+	18, // 4: ledger.v1.GetReportSummaryRequest.from:type_name -> google.protobuf.Timestamp
+	18, // 5: ledger.v1.GetReportSummaryRequest.to:type_name -> google.protobuf.Timestamp
 	10, // 6: ledger.v1.GetReportSummaryResponse.categories:type_name -> ledger.v1.CategoryReportBudget
 	2,  // 7: ledger.v1.ImportTransactionsRequest.transactions:type_name -> ledger.v1.AddTransactionRequest
 	14, // 8: ledger.v1.ImportTransactionsResponse.errors:type_name -> ledger.v1.ImportError
@@ -958,15 +1044,17 @@ var file_ledger_v1_ledger_proto_depIdxs = []int32{
 	8,  // 13: ledger.v1.LedgerService.ListBudgets:input_type -> ledger.v1.ListBudgetsRequest
 	11, // 14: ledger.v1.LedgerService.GetReportSummary:input_type -> ledger.v1.GetReportSummaryRequest
 	13, // 15: ledger.v1.LedgerService.ImportTransactions:input_type -> ledger.v1.ImportTransactionsRequest
-	1,  // 16: ledger.v1.LedgerService.Ping:output_type -> ledger.v1.PingResponse
-	3,  // 17: ledger.v1.LedgerService.AddTransaction:output_type -> ledger.v1.TransactionResponse
-	5,  // 18: ledger.v1.LedgerService.ListTransactions:output_type -> ledger.v1.ListTransactionsResponse
-	7,  // 19: ledger.v1.LedgerService.SetBudget:output_type -> ledger.v1.BudgetResponse
-	9,  // 20: ledger.v1.LedgerService.ListBudgets:output_type -> ledger.v1.ListBudgetsResponse
-	12, // 21: ledger.v1.LedgerService.GetReportSummary:output_type -> ledger.v1.GetReportSummaryResponse
-	15, // 22: ledger.v1.LedgerService.ImportTransactions:output_type -> ledger.v1.ImportTransactionsResponse
-	16, // [16:23] is the sub-list for method output_type
-	9,  // [9:16] is the sub-list for method input_type
+	16, // 16: ledger.v1.LedgerService.ExportTransactions:input_type -> ledger.v1.ExportTransactionsRequest
+	1,  // 17: ledger.v1.LedgerService.Ping:output_type -> ledger.v1.PingResponse
+	3,  // 18: ledger.v1.LedgerService.AddTransaction:output_type -> ledger.v1.TransactionResponse
+	5,  // 19: ledger.v1.LedgerService.ListTransactions:output_type -> ledger.v1.ListTransactionsResponse
+	7,  // 20: ledger.v1.LedgerService.SetBudget:output_type -> ledger.v1.BudgetResponse
+	9,  // 21: ledger.v1.LedgerService.ListBudgets:output_type -> ledger.v1.ListBudgetsResponse
+	12, // 22: ledger.v1.LedgerService.GetReportSummary:output_type -> ledger.v1.GetReportSummaryResponse
+	15, // 23: ledger.v1.LedgerService.ImportTransactions:output_type -> ledger.v1.ImportTransactionsResponse
+	17, // 24: ledger.v1.LedgerService.ExportTransactions:output_type -> ledger.v1.ExportTransactionsResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -983,7 +1071,7 @@ func file_ledger_v1_ledger_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ledger_v1_ledger_proto_rawDesc), len(file_ledger_v1_ledger_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -250,6 +250,27 @@ func (s *Server) ImportTransactions(
 	return response, nil
 }
 
+func (s *Server) ExportTransactions(
+	ctx context.Context,
+	req *ledgerv1.ExportTransactionsRequest,
+) (*ledgerv1.ExportTransactionsResponse, error) {
+	if req == nil {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"request is required",
+		)
+	}
+
+	csvData, err := s.service.ExportTransactions(ctx)
+	if err != nil {
+		return nil, mapError(err)
+	}
+
+	return &ledgerv1.ExportTransactionsResponse{
+		CsvData: csvData,
+	}, nil
+}
+
 func mapError(err error) error {
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):
