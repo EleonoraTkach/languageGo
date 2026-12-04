@@ -8,6 +8,7 @@ import (
 	"time"
 
 	d "ledger/internal/domain"
+	"ledger/internal/identity"
 )
 
 type Storage struct {
@@ -20,18 +21,33 @@ func NewStorage(database *sql.DB) *Storage {
 	}
 }
 
+func getUserID(ctx context.Context) (int64, error) {
+	userID, ok := identity.UserIDFromContext(ctx)
+	if !ok {
+		return 0, errors.New("user identity is missing from context")
+	}
+
+	return userID, nil
+}
+
 /* Бюджеты */
 
 func (s *Storage) SetBudget(
 	ctx context.Context,
 	b d.Budget,
 ) error {
-	_, err := s.db.ExecContext(
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = s.db.ExecContext(
 		ctx,
-		`INSERT INTO budgets(category, limit_amount)
-		 VALUES($1, $2)
-		 ON CONFLICT(category)
+		`INSERT INTO budgets(user_id, category, limit_amount)
+		 VALUES($1, $2, $3)
+		 ON CONFLICT(user_id, category)
 		 DO UPDATE SET limit_amount = EXCLUDED.limit_amount`,
+		userID,
 		b.Category,
 		b.Limit,
 	)
@@ -47,13 +63,19 @@ func (s *Storage) GetBudgetByCategory(
 	ctx context.Context,
 	category string,
 ) (d.Budget, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return d.Budget{}, err
+	}
+
 	var b d.Budget
 
-	err := s.db.QueryRowContext(
+	err = s.db.QueryRowContext(
 		ctx,
 		`SELECT category, limit_amount
 		 FROM budgets
-		 WHERE category = $1`,
+		 WHERE user_id = $1 AND category = $2`,
+		userID,
 		category,
 	).Scan(&b.Category, &b.Limit)
 
@@ -71,11 +93,18 @@ func (s *Storage) GetBudgetByCategory(
 func (s *Storage) ListBudgets(
 	ctx context.Context,
 ) ([]d.Budget, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(
 		ctx,
 		`SELECT category, limit_amount
 		 FROM budgets
+		 WHERE user_id = $1
 		 ORDER BY category`,
+		userID,
 	)
 
 	if err != nil {
@@ -108,11 +137,17 @@ func (s *Storage) AddTransaction(
 	ctx context.Context,
 	tx d.Transaction,
 ) (d.Transaction, error) {
-	err := s.db.QueryRowContext(
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return d.Transaction{}, err
+	}
+
+	err = s.db.QueryRowContext(
 		ctx,
-		`INSERT INTO expenses(amount, category, description, date)
-		 VALUES($1, $2, $3, $4)
+		`INSERT INTO expenses(user_id, amount, category, description, date)
+		 VALUES($1, $2, $3, $4, $5)
 		 RETURNING id`,
+		userID,
 		tx.Amount,
 		tx.Category,
 		tx.Description,
@@ -129,11 +164,18 @@ func (s *Storage) AddTransaction(
 func (s *Storage) ListTransactions(
 	ctx context.Context,
 ) ([]d.Transaction, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(
 		ctx,
 		`SELECT id, amount, category, description, date
 		 FROM expenses
+		 WHERE user_id = $1
 		 ORDER BY date DESC, id DESC`,
+		userID,
 	)
 
 	if err != nil {
@@ -170,13 +212,19 @@ func (s *Storage) GetSpentByCategory(
 	ctx context.Context,
 	category string,
 ) (float64, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return 0, err
+	}
+
 	var spent float64
 
-	err := s.db.QueryRowContext(
+	err = s.db.QueryRowContext(
 		ctx,
 		`SELECT COALESCE(SUM(amount), 0)
 		 FROM expenses
-		 WHERE category = $1`,
+		 WHERE user_id = $1 AND category = $2`,
+		userID,
 		category,
 	).Scan(&spent)
 
@@ -190,11 +238,18 @@ func (s *Storage) GetSpentByCategory(
 func (s *Storage) GetSpentByAllCategories(
 	ctx context.Context,
 ) (map[string]float64, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(
 		ctx,
 		`SELECT category, COALESCE(SUM(amount), 0)
-         FROM expenses
-         GROUP BY category`,
+		 FROM expenses
+		 WHERE user_id = $1
+		 GROUP BY category`,
+		userID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -233,11 +288,18 @@ func (s *Storage) GetSpentByAllCategories(
 func (s *Storage) GetCategories(
 	ctx context.Context,
 ) ([]string, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(
 		ctx,
 		`SELECT DISTINCT category
-         FROM expenses
-         ORDER BY category`,
+		 FROM expenses
+		 WHERE user_id = $1
+		 ORDER BY category`,
+		userID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get categories: %w", err)
@@ -269,15 +331,22 @@ func (s *Storage) GetSpentByCategoryAndPeriod(
 	from time.Time,
 	to time.Time,
 ) (float64, error) {
+	userID, err := getUserID(ctx)
+	if err != nil {
+		return 0, err
+	}
+
 	var spent float64
 
-	err := s.db.QueryRowContext(
+	err = s.db.QueryRowContext(
 		ctx,
 		`SELECT COALESCE(SUM(amount), 0)
-         FROM expenses
-         WHERE category = $1
-           AND date >= $2
-           AND date < $3`,
+		 FROM expenses
+		 WHERE user_id = $1
+		   AND category = $2
+		   AND date >= $3
+		   AND date < $4`,
+		userID,
 		category,
 		from,
 		to.AddDate(0, 0, 1),

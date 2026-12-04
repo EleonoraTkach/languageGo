@@ -3,10 +3,11 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cashcraft-tunnel
+    restart: unless-stopped
     command: tunnel --no-autoupdate --url http://api-gateway:8080
     depends_on:
-      - api-gateway
-    restart: unless-stopped
+      api-gateway:
+        condition: service_started
 
   postgres:
     image: postgres:15-alpine
@@ -94,8 +95,6 @@ services:
       DB_USER: postgres
       DB_PASS: postgres
       DB_NAME: cashapp
-    ports:
-      - "50051:50051"
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,15 +119,18 @@ services:
 
   api-gateway:
     build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: api-gateway/Dockerfile
     container_name: api-gateway
     environment:
       LEDGER_GRPC_ADDR: ledger:50051
+      AUTH_GRPC_ADDR: auth:50052
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
     ports:
       - "8080:8080"
     depends_on:
       - ledger
+      - auth
     restart: unless-stopped
 
 volumes:

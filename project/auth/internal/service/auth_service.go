@@ -38,12 +38,20 @@ func (s *AuthService) Register(
 ) (int64, error) {
 	login = strings.TrimSpace(login)
 
-	if len(login) < 3 || len(login) > 50 {
-		return 0, ErrInvalidInput
+	if len(login) < 3 {
+		return 0, errors.New("login must be at least 3 characters")
 	}
 
-	if len(password) < 8 || len(password) > 72 {
-		return 0, ErrInvalidInput
+	if len(login) > 50 {
+		return 0, errors.New("login must be at most 50 characters")
+	}
+
+	if len(password) < 8 {
+		return 0, errors.New("password must be at least 8 characters")
+	}
+
+	if len(password) > 72 {
+		return 0, errors.New("password must be at most 72 bytes")
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword(

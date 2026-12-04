@@ -3,18 +3,20 @@ FROM golang:1.27.1-alpine AS builder
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+COPY api-gateway/go.mod api-gateway/go.sum ./
+COPY auth/ /auth/
+
 RUN go mod download
 
-COPY . .
+COPY api-gateway/ ./
 
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o /api-gateway .
 
 FROM alpine:3.22
 
-RUN apk add --no-cache ca-certificates
-
 WORKDIR /app
+
+RUN apk add --no-cache ca-certificates
 
 COPY --from=builder /api-gateway ./api-gateway
 

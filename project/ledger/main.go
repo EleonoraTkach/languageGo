@@ -45,7 +45,9 @@ func run() error {
 	defer listener.Close()
 
 	// Создаём gRPC-сервер.
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(grpcTransport.AuthUnaryInterceptor),
+	)
 
 	// Создаём и регистрируем обработчик Ledger.
 	handler := grpcTransport.NewServer(ledgerService)

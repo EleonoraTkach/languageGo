@@ -13,11 +13,31 @@ import (
 	api "api-gateway/internal/api"
 	"api-gateway/internal/ledger"
 
+	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 const jsonContentType = "application/json; charset=utf-8"
+const testJWTSecret = "test-secret-key-at-least-32-bytes-long"
+
+func generateTestJWT() string {
+	claims := JWTClaims{
+		UserID: 1,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	signedToken, err := token.SignedString([]byte(testJWTSecret))
+	if err != nil {
+		panic(err)
+	}
+
+	return signedToken
+}
 
 type mockLedger struct {
 	budgets      []ledger.Budget
@@ -223,11 +243,14 @@ func (m *mockLedger) ExportTransactions(
 	return []byte("id,amount,category,description,date\n"), nil
 }
 
-func newTestRouter() http.Handler {
-	client := newMockLedger()
+func newTestRouter(t *testing.T) http.Handler {
+	t.Helper()
 
+	t.Setenv("JWT_SECRET", testJWTSecret)
+
+	client := newMockLedger()
 	server := NewServer(client)
-	router := NewRouter(server)
+	router := NewRouter(server, &AuthHandler{})
 
 	return router.SetupRoutes()
 }
@@ -244,6 +267,7 @@ func request(
 		strings.NewReader(body),
 	)
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+generateTestJWT())
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
@@ -316,7 +340,7 @@ func checkErrorJSON(
 }
 
 func TestBudgetsHTTP(t *testing.T) {
-	handler := newTestRouter()
+	handler := newTestRouter(t)
 
 	t.Run("ok", func(t *testing.T) {
 		body := `{
@@ -415,7 +439,7 @@ func TestBudgetsHTTP(t *testing.T) {
 }
 
 func TestTransactionsHTTP(t *testing.T) {
-	handler := newTestRouter()
+	handler := newTestRouter(t)
 
 	t.Run("create_budget", func(t *testing.T) {
 		body := `{
@@ -534,11 +558,10 @@ func TestTransactionsHTTP(t *testing.T) {
 		checkContentType(t, rec)
 		checkErrorJSON(t, rec, "")
 	})
-
 }
 
 func TestReportSummaryHTTP(t *testing.T) {
-	handler := newTestRouter()
+	handler := newTestRouter(t)
 
 	// Подготавливаем данные для отчёта.
 	createTransaction := func(amount float64, category, date string) {
@@ -654,7 +677,7 @@ func TestReportSummaryHTTP(t *testing.T) {
 }
 
 func TestBulkImportTransactionsHTTP(t *testing.T) {
-	handler := newTestRouter()
+	handler := newTestRouter(t)
 
 	t.Run("create_budget", func(t *testing.T) {
 		body := `{

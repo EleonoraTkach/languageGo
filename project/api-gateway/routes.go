@@ -2,25 +2,37 @@ package main
 
 import (
 	"net/http"
+	"os"
 	"time"
 )
 
 type Router struct {
-	server *Server
+	server      *Server
+	authHandler *AuthHandler
 }
 
-func NewRouter(server *Server) *Router {
+func NewRouter(server *Server, authHandler *AuthHandler) *Router {
 	return &Router{
-		server: server,
+		server:      server,
+		authHandler: authHandler,
 	}
 }
 
 func (rt *Router) SetupRoutes() http.Handler {
-	mux := http.NewServeMux()
+	rootMux := http.NewServeMux()
 
-	mux.HandleFunc("/ping", pingHandler)
+	// Публичные маршруты Auth.
+	rootMux.HandleFunc("/api/auth/register", rt.authHandler.Register)
+	rootMux.HandleFunc("/api/auth/login", rt.authHandler.Login)
+	rootMux.HandleFunc("/ping", pingHandler)
 
-	mux.HandleFunc("/api/transactions", func(w http.ResponseWriter, r *http.Request) {
+	// Защищённые маршруты.
+	protectedMux := http.NewServeMux()
+
+	//protectedMux.HandleFunc("/ping", pingHandler)
+	protectedMux.HandleFunc("/api/auth/me", authMeHandler)
+
+	protectedMux.HandleFunc("/api/transactions", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodPost:
 			rt.server.createTransactionHandler(w, r)
@@ -28,13 +40,11 @@ func (rt *Router) SetupRoutes() http.Handler {
 			rt.server.listTransactionsHandler(w, r)
 		default:
 			w.Header().Set("Allow", "GET, POST")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
-				"error": "method not allowed",
-			})
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		}
 	})
 
-	mux.HandleFunc("/api/budgets", func(w http.ResponseWriter, r *http.Request) {
+	protectedMux.HandleFunc("/api/budgets", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
 			rt.server.listBudgetsHandler(w, r)
@@ -42,34 +52,27 @@ func (rt *Router) SetupRoutes() http.Handler {
 			rt.server.createBudgetHandler(w, r)
 		default:
 			w.Header().Set("Allow", "GET, POST")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
-				"error": "method not allowed",
-			})
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		}
 	})
 
-	mux.HandleFunc("/api/transactions/bulk", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodPost:
-			rt.server.bulkImportTransactionsHandler(w, r)
-		default:
+	protectedMux.HandleFunc("/api/transactions/bulk", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
-				"error": "method not allowed",
-			})
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
 		}
+		rt.server.bulkImportTransactionsHandler(w, r)
 	})
 
-	mux.HandleFunc("/api/reports/summary", func(w http.ResponseWriter, r *http.Request) {
-		rt.server.reportSummaryHandler(w, r)
-	})
-	mux.HandleFunc("/api/transactions/export.csv", func(w http.ResponseWriter, r *http.Request) {
-		rt.server.exportTransactionsHandler(w, r)
-	})
+	protectedMux.HandleFunc("/api/reports/summary", rt.server.reportSummaryHandler)
+	protectedMux.HandleFunc("/api/transactions/export.csv", rt.server.exportTransactionsHandler)
 
-	// Таймаут применяется ко всем маршрутам.
-	handler := timeoutMiddleware(10 * time.Second)(mux)
+	jwtHandler := jwtAuthMiddleware(os.Getenv("JWT_SECRET"))(protectedMux)
 
-	// Логирование охватывает всю обработку запроса.
+	// Остальные запросы направляются в защищённый mux.
+	rootMux.Handle("/", jwtHandler)
+
+	handler := timeoutMiddleware(10 * time.Second)(rootMux)
 	return loggingMiddleware(handler)
 }
