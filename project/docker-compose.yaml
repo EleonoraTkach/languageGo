@@ -95,11 +95,18 @@ services:
       DB_USER: postgres
       DB_PASS: postgres
       DB_NAME: cashapp
+
+      REDIS_ADDR: redis:6379
+      REDIS_DB: 1
+      REDIS_NAME: cashcraft_ledger_cache
+      REDIS_PASSWORD: ""
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   auth:

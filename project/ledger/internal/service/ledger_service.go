@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -13,21 +14,27 @@ import (
 	"time"
 
 	d "ledger/internal/domain"
+	"ledger/internal/identity"
+
+	"github.com/redis/go-redis/v9"
 )
 
 type LedgerService struct {
 	budgets       d.BudgetRepository
 	transactions  d.TransactionRepository
+	redis         *redis.Client
 	categoryLocks sync.Map
 }
 
 func NewLedgerService(
 	budgets d.BudgetRepository,
 	transactions d.TransactionRepository,
+	redisClient *redis.Client,
 ) *LedgerService {
 	return &LedgerService{
 		budgets:       budgets,
 		transactions:  transactions,
+		redis:         redisClient,
 		categoryLocks: sync.Map{},
 	}
 }
@@ -119,7 +126,20 @@ func (s *LedgerService) SetBudget(
 		return fmt.Errorf("failed to upsert budget: %w", err)
 	}
 
+	// Инвалидируем кэш только текущего пользователя.
+	if s.redis != nil {
+		userID, ok := identity.UserIDFromContext(ctx)
+		if ok {
+			cacheKey := fmt.Sprintf("budgets:all:%d", userID)
+
+			if err := s.redis.Del(ctx, cacheKey).Err(); err != nil {
+				log.Printf("Redis budget cache invalidation error: %v", err)
+			}
+		}
+	}
+
 	return nil
+
 }
 
 func (s *LedgerService) GetBudget(
@@ -132,7 +152,60 @@ func (s *LedgerService) GetBudget(
 func (s *LedgerService) ListBudgets(
 	ctx context.Context,
 ) ([]d.Budget, error) {
-	return s.budgets.ListBudgets(ctx)
+	userID, ok := identity.UserIDFromContext(ctx)
+	if !ok {
+		return nil, errors.New("user ID missing from context")
+	}
+
+	cacheKey := fmt.Sprintf("budgets:all:%d", userID)
+
+	// 1. Пробуем получить данные из Redis.
+	if s.redis != nil {
+		cached, err := s.redis.Get(ctx, cacheKey).Bytes()
+
+		if err == nil {
+			var budgets []d.Budget
+
+			if err := json.Unmarshal(cached, &budgets); err == nil {
+				log.Printf("Redis cache HIT: %s", cacheKey)
+				return budgets, nil
+			}
+
+			log.Printf("Redis cache contains invalid JSON: %s", cacheKey)
+			_ = s.redis.Del(ctx, cacheKey).Err()
+
+		} else if !errors.Is(err, redis.Nil) {
+			log.Printf("Redis cache read error: %v", err)
+		}
+	}
+
+	// 2. Cache MISS — получаем данные из PostgreSQL.
+	budgets, err := s.budgets.ListBudgets(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Сохраняем результат в Redis на 20 секунд.
+	if s.redis != nil {
+		data, err := json.Marshal(budgets)
+		if err != nil {
+			log.Printf("Redis cache marshal error: %v", err)
+			return budgets, nil
+		}
+
+		if err := s.redis.Set(
+			ctx,
+			cacheKey,
+			data,
+			20*time.Second,
+		).Err(); err != nil {
+			log.Printf("Redis cache write error: %v", err)
+		} else {
+			log.Printf("Redis cache MISS: %s", cacheKey)
+		}
+	}
+
+	return budgets, nil
 }
 
 func (s *LedgerService) ListTransactions(
@@ -157,6 +230,38 @@ func (s *LedgerService) GetReportSummary(
 
 	if err := ctx.Err(); err != nil {
 		return d.ReportSummaryBudget{}, err
+	}
+
+	userID, ok := identity.UserIDFromContext(ctx)
+	if !ok {
+		return d.ReportSummaryBudget{}, errors.New("user ID missing from context")
+	}
+
+	cacheKey := fmt.Sprintf(
+		"report:summary:%d:%s:%s",
+		userID,
+		from.Format("2006-01-02"),
+		to.Format("2006-01-02"),
+	)
+
+	// Пробуем получить отчёт из Redis.
+	if s.redis != nil {
+		cached, err := s.redis.Get(ctx, cacheKey).Bytes()
+
+		if err == nil {
+			var summary d.ReportSummaryBudget
+
+			if err := json.Unmarshal(cached, &summary); err == nil {
+				log.Printf("Redis report cache HIT: %s", cacheKey)
+				return summary, nil
+			}
+
+			log.Printf("Redis report cache contains invalid JSON: %v", err)
+			_ = s.redis.Del(ctx, cacheKey).Err()
+
+		} else if !errors.Is(err, redis.Nil) {
+			log.Printf("Redis report cache read error: %v", err)
+		}
 	}
 
 	categories, err := s.transactions.GetCategories(ctx)
@@ -303,6 +408,26 @@ func (s *LedgerService) GetReportSummary(
 		)
 
 		summary.TotalExpenses += spent
+	}
+
+	// Сохраняем отчёт в Redis на 30 секунд.
+	if s.redis != nil {
+		data, err := json.Marshal(summary)
+
+		if err != nil {
+			log.Printf("Redis report cache marshal error: %v", err)
+		} else {
+			if err := s.redis.Set(
+				ctx,
+				cacheKey,
+				data,
+				30*time.Second,
+			).Err(); err != nil {
+				log.Printf("Redis report cache write error: %v", err)
+			} else {
+				log.Printf("Redis report cache MISS: %s", cacheKey)
+			}
+		}
 	}
 
 	return summary, nil

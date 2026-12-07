@@ -2,66 +2,72 @@ package cache
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
-var (
-	Client *redis.Client
-	mu     sync.Mutex
-)
+type RedisConfig struct {
+	Addr     string
+	Password string
+	DB       int
+	Name     string
+}
 
-func Init() error {
-	mu.Lock()
-	defer mu.Unlock()
-
-	if Client != nil {
-		return nil
+func LoadRedisConfig() (RedisConfig, error) {
+	cfg := RedisConfig{
+		Addr:     os.Getenv("REDIS_ADDR"),
+		Password: os.Getenv("REDIS_PASSWORD"),
+		Name:     os.Getenv("REDIS_NAME"),
 	}
 
-	addr := os.Getenv("REDIS_ADDR")
-	if addr == "" {
-		addr = "localhost:6379"
+	if cfg.Addr == "" {
+		cfg.Addr = "localhost:6379"
 	}
 
-	password := os.Getenv("REDIS_PASSWORD")
+	if cfg.Name == "" {
+		cfg.Name = "cashcraft_ledger_cache"
+	}
 
-	dbNumber := 0
-	if value := os.Getenv("REDIS_DB"); value != "" {
-		n, err := strconv.Atoi(value)
-		if err != nil {
-			return err
+	db := os.Getenv("REDIS_DB")
+	if db == "" {
+		cfg.DB = 0
+	} else {
+		parsedDB, err := strconv.Atoi(db)
+		if err != nil || parsedDB < 0 {
+			return RedisConfig{}, fmt.Errorf("invalid REDIS_DB: %q", db)
 		}
-		dbNumber = n
+		cfg.DB = parsedDB
 	}
 
+	return cfg, nil
+}
+
+func NewRedisClient(ctx context.Context, cfg RedisConfig) (*redis.Client, error) {
 	client := redis.NewClient(&redis.Options{
-		Addr:         addr,
-		Password:     password,
-		DB:           dbNumber,
-		PoolSize:     10,
-		MinIdleConns: 2,
+		Addr:     cfg.Addr,
+		Password: cfg.Password,
+		DB:       cfg.DB,
 	})
 
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		5*time.Second,
-	)
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	if err := client.Ping(ctx).Err(); err != nil {
-		client.Close()
-		return err
+	if err := client.Ping(pingCtx).Err(); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("redis connection failed: %w", err)
 	}
 
-	Client = client
+	log.Printf(
+		"Redis connected: name=%s addr=%s db=%d",
+		cfg.Name,
+		cfg.Addr,
+		cfg.DB,
+	)
 
-	log.Println("Успешное подключение к Redis установлено!")
-
-	return nil
+	return client, nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"ledger/db"
+	"ledger/internal/cache"
 	"ledger/internal/repository/postgres"
 	"ledger/internal/service"
 )
@@ -12,7 +13,26 @@ import (
 func NewLedger(ctx context.Context) (service.Service, func(), error) {
 	database, err := db.NewDB(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to initialize database: %w", err)
+		return nil, nil, fmt.Errorf(
+			"failed to initialize database: %w", err,
+		)
+	}
+
+	redisConfig, err := cache.LoadRedisConfig()
+	if err != nil {
+		_ = database.Close()
+		return nil, nil, fmt.Errorf(
+			"failed to load Redis config: %w", err,
+		)
+	}
+
+	redisClient, err := cache.NewRedisClient(ctx, redisConfig)
+	if err != nil {
+		fmt.Printf(
+			"WARNING: Redis unavailable, caching disabled: %v\n",
+			err,
+		)
+		redisClient = nil
 	}
 
 	storage := postgres.NewStorage(database)
@@ -20,9 +40,11 @@ func NewLedger(ctx context.Context) (service.Service, func(), error) {
 	ledgerService := service.NewLedgerService(
 		storage,
 		storage,
+		redisClient,
 	)
 
 	closeFn := func() {
+		_ = redisClient.Close()
 		_ = database.Close()
 	}
 
