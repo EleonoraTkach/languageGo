@@ -4,10 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"api-gateway/internal/service"
 	authv1 "auth/gen/auth/v1"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
 type Client struct {
@@ -34,6 +37,36 @@ func (c *Client) Close() error {
 	return c.conn.Close()
 }
 
+func mapAuthError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	st, ok := status.FromError(err)
+	if !ok {
+		return fmt.Errorf("%w: %v", service.ErrInternal, err)
+	}
+
+	var serviceErr error
+
+	switch st.Code() {
+	case codes.AlreadyExists:
+		serviceErr = service.ErrLoginAlreadyExists
+	case codes.InvalidArgument:
+		serviceErr = service.ErrInvalidArgument
+	case codes.Unauthenticated:
+		serviceErr = service.ErrInvalidCredentials
+	case codes.DeadlineExceeded:
+		serviceErr = service.ErrTimeout
+	case codes.Unavailable:
+		serviceErr = service.ErrAuthUnavailable
+	default:
+		serviceErr = service.ErrInternal
+	}
+
+	return fmt.Errorf("%w: %s", serviceErr, st.Message())
+}
+
 func (c *Client) Register(
 	ctx context.Context,
 	login string,
@@ -44,7 +77,7 @@ func (c *Client) Register(
 		Password: password,
 	})
 	if err != nil {
-		return 0, fmt.Errorf("auth registration failed: %w", err)
+		return 0, mapAuthError(err)
 	}
 
 	return response.GetUserId(), nil
@@ -60,8 +93,10 @@ func (c *Client) Login(
 		Password: password,
 	})
 	if err != nil {
-		return "", fmt.Errorf("auth login failed: %w", err)
+		return "", mapAuthError(err)
 	}
 
 	return response.GetAccessToken(), nil
 }
+
+var _ service.Auth = (*Client)(nil)

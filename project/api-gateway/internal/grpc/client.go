@@ -6,10 +6,14 @@ import (
 	"time"
 
 	ledgerv1 "api-gateway/gen/ledger/v1"
-	"api-gateway/internal/ledger"
+	"api-gateway/internal/identity"
+	"api-gateway/internal/service"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -37,26 +41,80 @@ func (c *Client) Close() error {
 	return c.conn.Close()
 }
 
+func withUserMetadata(ctx context.Context) context.Context {
+	userID, ok := identity.UserIDFromContext(ctx)
+	if !ok {
+		return ctx
+	}
+
+	return metadata.AppendToOutgoingContext(
+		ctx,
+		"x-user-id",
+		fmt.Sprintf("%d", userID),
+	)
+}
+
+func mapGRPCError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	grpcStatus, ok := status.FromError(err)
+	if !ok {
+		return fmt.Errorf("%w: %v", service.ErrInternal, err)
+	}
+
+	var serviceErr error
+
+	switch grpcStatus.Code() {
+	case codes.InvalidArgument:
+		serviceErr = service.ErrInvalidArgument
+
+	case codes.ResourceExhausted, codes.FailedPrecondition:
+		serviceErr = service.ErrBudgetExceeded
+
+	case codes.NotFound:
+		serviceErr = service.ErrNotFound
+
+	case codes.DeadlineExceeded:
+		serviceErr = service.ErrTimeout
+
+	case codes.Canceled:
+		serviceErr = service.ErrCanceled
+
+	default:
+		serviceErr = service.ErrInternal
+	}
+
+	return fmt.Errorf("%w: %s", serviceErr, grpcStatus.Message())
+}
+
 func (c *Client) Ping(ctx context.Context) error {
-	_, err := c.client.Ping(ctx, &ledgerv1.PingRequest{})
-	return err
+	_, err := c.client.Ping(
+		withUserMetadata(ctx),
+		&ledgerv1.PingRequest{},
+	)
+	return mapGRPCError(err)
 }
 
 func (c *Client) AddTransaction(
 	ctx context.Context,
-	tx ledger.Transaction,
-) (ledger.Transaction, error) {
-	response, err := c.client.AddTransaction(ctx, &ledgerv1.AddTransactionRequest{
-		Amount:      tx.Amount,
-		Category:    tx.Category,
-		Description: tx.Description,
-		Date:        timestamppb.New(tx.Date),
-	})
+	tx service.Transaction,
+) (service.Transaction, error) {
+	response, err := c.client.AddTransaction(
+		withUserMetadata(ctx),
+		&ledgerv1.AddTransactionRequest{
+			Amount:      tx.Amount,
+			Category:    tx.Category,
+			Description: tx.Description,
+			Date:        timestamppb.New(tx.Date),
+		},
+	)
 	if err != nil {
-		return ledger.Transaction{}, err
+		return service.Transaction{}, mapGRPCError(err)
 	}
 
-	return ledger.Transaction{
+	return service.Transaction{
 		ID:          response.GetId(),
 		Amount:      response.GetAmount(),
 		Category:    response.GetCategory(),
@@ -67,19 +125,19 @@ func (c *Client) AddTransaction(
 
 func (c *Client) ListTransactions(
 	ctx context.Context,
-) ([]ledger.Transaction, error) {
+) ([]service.Transaction, error) {
 	response, err := c.client.ListTransactions(
-		ctx,
+		withUserMetadata(ctx),
 		&ledgerv1.ListTransactionsRequest{},
 	)
 	if err != nil {
-		return nil, err
+		return nil, mapGRPCError(err)
 	}
 
-	transactions := make([]ledger.Transaction, 0, len(response.GetTransactions()))
+	transactions := make([]service.Transaction, 0, len(response.GetTransactions()))
 
 	for _, tx := range response.GetTransactions() {
-		item := ledger.Transaction{
+		item := service.Transaction{
 			ID:          tx.GetId(),
 			Amount:      tx.GetAmount(),
 			Category:    tx.GetCategory(),
@@ -98,17 +156,20 @@ func (c *Client) ListTransactions(
 
 func (c *Client) SetBudget(
 	ctx context.Context,
-	budget ledger.Budget,
-) (ledger.Budget, error) {
-	response, err := c.client.SetBudget(ctx, &ledgerv1.SetBudgetRequest{
-		Category: budget.Category,
-		Limit:    budget.Limit,
-	})
+	budget service.Budget,
+) (service.Budget, error) {
+	response, err := c.client.SetBudget(
+		withUserMetadata(ctx),
+		&ledgerv1.SetBudgetRequest{
+			Category: budget.Category,
+			Limit:    budget.Limit,
+		},
+	)
 	if err != nil {
-		return ledger.Budget{}, err
+		return service.Budget{}, mapGRPCError(err)
 	}
 
-	return ledger.Budget{
+	return service.Budget{
 		Category: response.GetCategory(),
 		Limit:    response.GetLimit(),
 	}, nil
@@ -116,19 +177,19 @@ func (c *Client) SetBudget(
 
 func (c *Client) ListBudgets(
 	ctx context.Context,
-) ([]ledger.Budget, error) {
+) ([]service.Budget, error) {
 	response, err := c.client.ListBudgets(
-		ctx,
+		withUserMetadata(ctx),
 		&ledgerv1.ListBudgetsRequest{},
 	)
 	if err != nil {
-		return nil, err
+		return nil, mapGRPCError(err)
 	}
 
-	budgets := make([]ledger.Budget, 0, len(response.GetBudgets()))
+	budgets := make([]service.Budget, 0, len(response.GetBudgets()))
 
 	for _, budget := range response.GetBudgets() {
-		budgets = append(budgets, ledger.Budget{
+		budgets = append(budgets, service.Budget{
 			Category: budget.GetCategory(),
 			Limit:    budget.GetLimit(),
 		})
@@ -141,25 +202,25 @@ func (c *Client) GetReportSummary(
 	ctx context.Context,
 	from time.Time,
 	to time.Time,
-) (ledger.ReportSummaryBudget, error) {
+) (service.ReportSummaryBudget, error) {
 	response, err := c.client.GetReportSummary(
-		ctx,
+		withUserMetadata(ctx),
 		&ledgerv1.GetReportSummaryRequest{
 			From: timestamppb.New(from),
 			To:   timestamppb.New(to),
 		},
 	)
 	if err != nil {
-		return ledger.ReportSummaryBudget{}, err
+		return service.ReportSummaryBudget{}, mapGRPCError(err)
 	}
 
-	summary := ledger.ReportSummaryBudget{
-		Categories:    make([]ledger.CategoryReportBudget, 0, len(response.GetCategories())),
+	summary := service.ReportSummaryBudget{
+		Categories:    make([]service.CategoryReportBudget, 0, len(response.GetCategories())),
 		TotalExpenses: response.GetTotalExpenses(),
 	}
 
 	for _, category := range response.GetCategories() {
-		summary.Categories = append(summary.Categories, ledger.CategoryReportBudget{
+		summary.Categories = append(summary.Categories, service.CategoryReportBudget{
 			Category:    category.GetCategory(),
 			BudgetLimit: category.GetBudgetLimit(),
 			Spent:       category.GetSpent(),
@@ -172,9 +233,9 @@ func (c *Client) GetReportSummary(
 
 func (c *Client) ImportTransactions(
 	ctx context.Context,
-	transactions []ledger.Transaction,
+	transactions []service.Transaction,
 	workers int,
-) (ledger.ImportSummary, error) {
+) (service.ImportSummary, error) {
 	request := &ledgerv1.ImportTransactionsRequest{
 		Workers:      int32(workers),
 		Transactions: make([]*ledgerv1.AddTransactionRequest, 0, len(transactions)),
@@ -192,19 +253,22 @@ func (c *Client) ImportTransactions(
 		)
 	}
 
-	response, err := c.client.ImportTransactions(ctx, request)
+	response, err := c.client.ImportTransactions(
+		withUserMetadata(ctx),
+		request,
+	)
 	if err != nil {
-		return ledger.ImportSummary{}, err
+		return service.ImportSummary{}, mapGRPCError(err)
 	}
 
-	summary := ledger.ImportSummary{
+	summary := service.ImportSummary{
 		Accepted: int(response.GetAccepted()),
 		Rejected: int(response.GetRejected()),
-		Errors:   make([]ledger.ImportError, 0, len(response.GetErrors())),
+		Errors:   make([]service.ImportError, 0, len(response.GetErrors())),
 	}
 
 	for _, item := range response.GetErrors() {
-		summary.Errors = append(summary.Errors, ledger.ImportError{
+		summary.Errors = append(summary.Errors, service.ImportError{
 			Index:   int(item.GetIndex()),
 			Message: item.GetMessage(),
 		})
@@ -217,12 +281,14 @@ func (c *Client) ExportTransactions(
 	ctx context.Context,
 ) ([]byte, error) {
 	response, err := c.client.ExportTransactions(
-		ctx,
+		withUserMetadata(ctx),
 		&ledgerv1.ExportTransactionsRequest{},
 	)
 	if err != nil {
-		return nil, err
+		return nil, mapGRPCError(err)
 	}
 
 	return response.GetCsvData(), nil
 }
+
+var _ service.Ledger = (*Client)(nil)

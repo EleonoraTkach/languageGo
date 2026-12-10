@@ -17,8 +17,8 @@ func TestTransactionValidate(t *testing.T) {
 			name: "valid transaction",
 			tx: Transaction{
 				Amount:      450,
-				Category:    "еда",
-				Description: "ланч",
+				Category:    "fruits",
+				Description: "apples",
 				Date:        time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC),
 			},
 			wantErr: false,
@@ -27,7 +27,7 @@ func TestTransactionValidate(t *testing.T) {
 			name: "zero amount",
 			tx: Transaction{
 				Amount:   0,
-				Category: "еда",
+				Category: "fruits",
 				Date:     time.Now(),
 			},
 			wantErr: true,
@@ -36,7 +36,7 @@ func TestTransactionValidate(t *testing.T) {
 			name: "negative amount",
 			tx: Transaction{
 				Amount:   -100,
-				Category: "еда",
+				Category: "fruits",
 				Date:     time.Now(),
 			},
 			wantErr: true,
@@ -46,6 +46,15 @@ func TestTransactionValidate(t *testing.T) {
 			tx: Transaction{
 				Amount: 100,
 				Date:   time.Now(),
+			},
+			wantErr: true,
+		},
+		{
+			name: "zero date",
+			tx: Transaction{
+				Amount:   100,
+				Category: "fruits",
+				Date:     time.Time{},
 			},
 			wantErr: true,
 		},

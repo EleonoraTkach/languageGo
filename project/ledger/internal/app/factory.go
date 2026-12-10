@@ -37,14 +37,13 @@ func NewLedger(ctx context.Context) (service.Service, func(), error) {
 
 	storage := postgres.NewStorage(database)
 
-	ledgerService := service.NewLedgerService(
-		storage,
-		storage,
-		redisClient,
-	)
+	redisCache := cache.NewRedisCache(redisClient)
+	ledgerService := service.NewLedgerService(storage, storage, redisCache)
 
 	closeFn := func() {
-		_ = redisClient.Close()
+		if redisClient != nil {
+			_ = redisClient.Close()
+		}
 		_ = database.Close()
 	}
 

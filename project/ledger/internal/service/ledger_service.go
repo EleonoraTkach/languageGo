@@ -15,26 +15,24 @@ import (
 
 	d "ledger/internal/domain"
 	"ledger/internal/identity"
-
-	"github.com/redis/go-redis/v9"
 )
 
 type LedgerService struct {
 	budgets       d.BudgetRepository
 	transactions  d.TransactionRepository
-	redis         *redis.Client
+	cache         Cache
 	categoryLocks sync.Map
 }
 
 func NewLedgerService(
 	budgets d.BudgetRepository,
 	transactions d.TransactionRepository,
-	redisClient *redis.Client,
+	cache Cache,
 ) *LedgerService {
 	return &LedgerService{
 		budgets:       budgets,
 		transactions:  transactions,
-		redis:         redisClient,
+		cache:         cache,
 		categoryLocks: sync.Map{},
 	}
 }
@@ -126,14 +124,13 @@ func (s *LedgerService) SetBudget(
 		return fmt.Errorf("failed to upsert budget: %w", err)
 	}
 
-	// Инвалидируем кэш только текущего пользователя.
-	if s.redis != nil {
+	if s.cache != nil {
 		userID, ok := identity.UserIDFromContext(ctx)
 		if ok {
 			cacheKey := fmt.Sprintf("budgets:all:%d", userID)
 
-			if err := s.redis.Del(ctx, cacheKey).Err(); err != nil {
-				log.Printf("Redis budget cache invalidation error: %v", err)
+			if err := s.cache.Delete(ctx, cacheKey); err != nil {
+				log.Printf("Budget cache invalidation error: %v", err)
 			}
 		}
 	}
@@ -159,9 +156,8 @@ func (s *LedgerService) ListBudgets(
 
 	cacheKey := fmt.Sprintf("budgets:all:%d", userID)
 
-	// 1. Пробуем получить данные из Redis.
-	if s.redis != nil {
-		cached, err := s.redis.Get(ctx, cacheKey).Bytes()
+	if s.cache != nil {
+		cached, err := s.cache.Get(ctx, cacheKey)
 
 		if err == nil {
 			var budgets []d.Budget
@@ -171,40 +167,35 @@ func (s *LedgerService) ListBudgets(
 				return budgets, nil
 			}
 
-			log.Printf("Redis cache contains invalid JSON: %s", cacheKey)
-			_ = s.redis.Del(ctx, cacheKey).Err()
+			log.Printf("Budget cache contains invalid JSON: %s", cacheKey)
+			_ = s.cache.Delete(ctx, cacheKey)
 
-		} else if !errors.Is(err, redis.Nil) {
-			log.Printf("Redis cache read error: %v", err)
+		} else if !errors.Is(err, ErrCacheMiss) {
+			log.Printf("Budget cache read error: %v", err)
 		}
 	}
 
-	// 2. Cache MISS — получаем данные из PostgreSQL.
 	budgets, err := s.budgets.ListBudgets(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	// 3. Сохраняем результат в Redis на 20 секунд.
-	if s.redis != nil {
+	if s.cache != nil {
 		data, err := json.Marshal(budgets)
 		if err != nil {
-			log.Printf("Redis cache marshal error: %v", err)
+			log.Printf("Budget cache marshal error: %v", err)
 			return budgets, nil
 		}
 
-		if err := s.redis.Set(
+		if err := s.cache.Set(
 			ctx,
 			cacheKey,
 			data,
 			20*time.Second,
-		).Err(); err != nil {
-			log.Printf("Redis cache write error: %v", err)
-		} else {
-			log.Printf("Redis cache MISS: %s", cacheKey)
+		); err != nil {
+			log.Printf("Budget cache write error: %v", err)
 		}
 	}
-
 	return budgets, nil
 }
 
@@ -244,9 +235,8 @@ func (s *LedgerService) GetReportSummary(
 		to.Format("2006-01-02"),
 	)
 
-	// Пробуем получить отчёт из Redis.
-	if s.redis != nil {
-		cached, err := s.redis.Get(ctx, cacheKey).Bytes()
+	if s.cache != nil {
+		cached, err := s.cache.Get(ctx, cacheKey)
 
 		if err == nil {
 			var summary d.ReportSummaryBudget
@@ -256,11 +246,11 @@ func (s *LedgerService) GetReportSummary(
 				return summary, nil
 			}
 
-			log.Printf("Redis report cache contains invalid JSON: %v", err)
-			_ = s.redis.Del(ctx, cacheKey).Err()
+			log.Printf("Report cache contains invalid JSON: %s", cacheKey)
+			_ = s.cache.Delete(ctx, cacheKey)
 
-		} else if !errors.Is(err, redis.Nil) {
-			log.Printf("Redis report cache read error: %v", err)
+		} else if !errors.Is(err, ErrCacheMiss) {
+			log.Printf("Report cache read error: %v", err)
 		}
 	}
 
@@ -289,7 +279,6 @@ func (s *LedgerService) GetReportSummary(
 	workCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	// Heartbeat.
 	heartbeatDone := make(chan struct{})
 	heartbeatStopped := make(chan struct{})
 
@@ -315,7 +304,6 @@ func (s *LedgerService) GetReportSummary(
 
 	var wg sync.WaitGroup
 
-	// Параллельно рассчитываем расходы по категориям.
 	for i, category := range categories {
 		wg.Add(1)
 
@@ -346,7 +334,6 @@ func (s *LedgerService) GetReportSummary(
 
 	wg.Wait()
 
-	// Останавливаем heartbeat.
 	close(heartbeatDone)
 	<-heartbeatStopped
 
@@ -354,7 +341,6 @@ func (s *LedgerService) GetReportSummary(
 		return d.ReportSummaryBudget{}, err
 	}
 
-	// Проверяем реальные ошибки.
 	for _, err := range errs {
 		if err != nil &&
 			!errors.Is(err, context.Canceled) &&
@@ -365,7 +351,6 @@ func (s *LedgerService) GetReportSummary(
 		}
 	}
 
-	// Проверяем отменённые операции.
 	for _, err := range errs {
 		if err != nil {
 			return d.ReportSummaryBudget{}, fmt.Errorf(
@@ -374,11 +359,9 @@ func (s *LedgerService) GetReportSummary(
 		}
 	}
 
-	// Формируем отчёт.
 	for i, category := range categories {
 		spent := results[i]
 
-		// Получаем бюджет категории.
 		budget, err := s.budgets.GetBudgetByCategory(ctx, category)
 
 		var budgetLimit float64
@@ -410,22 +393,19 @@ func (s *LedgerService) GetReportSummary(
 		summary.TotalExpenses += spent
 	}
 
-	// Сохраняем отчёт в Redis на 30 секунд.
-	if s.redis != nil {
+	if s.cache != nil {
 		data, err := json.Marshal(summary)
 
 		if err != nil {
-			log.Printf("Redis report cache marshal error: %v", err)
+			log.Printf("Report cache marshal error: %v", err)
 		} else {
-			if err := s.redis.Set(
+			if err := s.cache.Set(
 				ctx,
 				cacheKey,
 				data,
 				30*time.Second,
-			).Err(); err != nil {
-				log.Printf("Redis report cache write error: %v", err)
-			} else {
-				log.Printf("Redis report cache MISS: %s", cacheKey)
+			); err != nil {
+				log.Printf("Report cache write error: %v", err)
 			}
 		}
 	}
@@ -474,14 +454,12 @@ func (s *LedgerService) ImportTransactions(
 	var wg sync.WaitGroup
 	wg.Add(workers)
 
-	// Workers
 	for i := 0; i < workers; i++ {
 		go func() {
 			defer wg.Done()
 
 			for job := range jobs {
-				// Не начинаем новую обработку,
-				// если запрос уже отменён.
+
 				if err := ctx.Err(); err != nil {
 					results <- importResult{
 						index: job.index,
@@ -503,8 +481,6 @@ func (s *LedgerService) ImportTransactions(
 		}()
 	}
 
-	// Collector — единственное место,
-	// где изменяется summary.
 	collectorDone := make(chan struct{})
 
 	go func() {
@@ -529,13 +505,11 @@ func (s *LedgerService) ImportTransactions(
 		}
 	}()
 
-	// Отправляем задания.
 sendJobs:
 	for i, transaction := range transactions {
 		select {
 		case <-ctx.Done():
-			// Отмечаем не отправленные задания
-			// как отклонённые из-за отмены.
+
 			for j := i; j < len(transactions); j++ {
 				results <- importResult{
 					index: j,
@@ -552,19 +526,13 @@ sendJobs:
 		}
 	}
 
-	// Закрываем jobs после отправки всех заданий.
 	close(jobs)
 
-	// Ждём завершения всех workers.
 	wg.Wait()
 
-	// Workers больше не отправляют результаты.
 	close(results)
-
-	// Ждём, пока collector обработает results.
 	<-collectorDone
 
-	// Ошибки могут прийти в произвольном порядке.
 	sort.Slice(summary.Errors, func(i, j int) bool {
 		return summary.Errors[i].Index <
 			summary.Errors[j].Index
@@ -595,7 +563,6 @@ func (s *LedgerService) ExportTransactions(
 	var buffer bytes.Buffer
 	writer := csv.NewWriter(&buffer)
 
-	// Заголовки CSV.
 	header := []string{
 		"id",
 		"amount",
@@ -611,7 +578,6 @@ func (s *LedgerService) ExportTransactions(
 		)
 	}
 
-	// Записываем транзакции.
 	for _, tx := range transactions {
 		if err := ctx.Err(); err != nil {
 			return nil, err

@@ -15,10 +15,10 @@ import (
 
 type Server struct {
 	authv1.UnimplementedAuthServiceServer
-	authService *service.AuthService
+	authService service.Auth
 }
 
-func NewServer(authService *service.AuthService) *Server {
+func NewServer(authService service.Auth) *Server {
 	return &Server{
 		authService: authService,
 	}

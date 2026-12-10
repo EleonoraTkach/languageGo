@@ -2,7 +2,7 @@ package domain
 
 import (
 	"testing"
-	/*"time"*/)
+)
 
 func TestBudgetValidate(t *testing.T) {
 	t.Parallel()
@@ -15,30 +15,24 @@ func TestBudgetValidate(t *testing.T) {
 		{
 			name: "valid budget",
 			budget: Budget{
-				Category: "еда",
+				Category: "mashrooms",
 				Limit:    5000,
-				/*From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-				To:       time.Date(2026, 10, 31, 23, 59, 59, 0, time.UTC),*/
 			},
 			wantErr: false,
 		},
 		{
 			name: "zero limit",
 			budget: Budget{
-				Category: "еда",
+				Category: "mashrooms",
 				Limit:    0,
-				/*From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-				To:       time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC),*/
 			},
 			wantErr: true,
 		},
 		{
 			name: "negative limit",
 			budget: Budget{
-				Category: "еда",
+				Category: "mashrooms",
 				Limit:    -1,
-				/*From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-				To:       time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC),*/
 			},
 			wantErr: true,
 		},
@@ -46,8 +40,13 @@ func TestBudgetValidate(t *testing.T) {
 			name: "empty category",
 			budget: Budget{
 				Limit: 5000,
-				/*From:  time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-				To:    time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC),*/
+			},
+			wantErr: true,
+		},
+		{
+			name: "empty Limit",
+			budget: Budget{
+				Category: "mashrooms",
 			},
 			wantErr: true,
 		},

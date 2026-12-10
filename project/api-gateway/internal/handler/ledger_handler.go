@@ -1,53 +1,38 @@
-package main
+package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
 	api "api-gateway/internal/api"
-	"api-gateway/internal/ledger"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"api-gateway/internal/service"
 )
 
 type Server struct {
-	ledger ledger.Client
+	ledger service.Ledger
 }
 
-func NewServer(client ledger.Client) *Server {
+func NewServer(client service.Ledger) *Server {
 	return &Server{
 		ledger: client,
 	}
 }
 
-func pingHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
-			"error": "method not allowed",
-		})
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte("pong"))
-}
-
-func (s *Server) createTransactionHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	var req api.CreateTransactionRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "invalid JSON",
 		})
 		return
 	}
 
-	tx := ledger.Transaction{
+	tx := service.Transaction{
 		Amount:      req.Amount,
 		Category:    req.Category,
 		Description: req.Description,
@@ -61,7 +46,7 @@ func (s *Server) createTransactionHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, api.TransactionResponse{
+	WriteJSON(w, http.StatusCreated, api.TransactionResponse{
 		ID:          strconv.FormatInt(createdTx.ID, 10),
 		Amount:      createdTx.Amount,
 		Category:    createdTx.Category,
@@ -70,10 +55,7 @@ func (s *Server) createTransactionHandler(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (s *Server) listTransactionsHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) ListTransactions(w http.ResponseWriter, r *http.Request) {
 	transactions, err := s.ledger.ListTransactions(r.Context())
 	if err != nil {
 		log.Printf("list transactions: %v", err)
@@ -93,23 +75,20 @@ func (s *Server) listTransactionsHandler(
 		})
 	}
 
-	writeJSON(w, http.StatusOK, response)
+	WriteJSON(w, http.StatusOK, response)
 }
 
-func (s *Server) createBudgetHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) CreateBudget(w http.ResponseWriter, r *http.Request) {
 	var req api.CreateBudgetRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "invalid JSON",
 		})
 		return
 	}
 
-	budget := ledger.Budget{
+	budget := service.Budget{
 		Category: req.Category,
 		Limit:    req.Limit,
 	}
@@ -121,16 +100,13 @@ func (s *Server) createBudgetHandler(
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, api.BudgetResponse{
+	WriteJSON(w, http.StatusCreated, api.BudgetResponse{
 		Category: createdBudget.Category,
 		Limit:    createdBudget.Limit,
 	})
 }
 
-func (s *Server) listBudgetsHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) ListBudgets(w http.ResponseWriter, r *http.Request) {
 	budgets, err := s.ledger.ListBudgets(r.Context())
 	if err != nil {
 		log.Printf("list budget: %v", err)
@@ -147,50 +123,47 @@ func (s *Server) listBudgetsHandler(
 		})
 	}
 
-	writeJSON(w, http.StatusOK, response)
+	WriteJSON(w, http.StatusOK, response)
 }
 
 func writeLedgerError(w http.ResponseWriter, err error) {
-	switch status.Code(err) {
-	case codes.InvalidArgument:
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": status.Convert(err).Message(),
+	switch {
+	case errors.Is(err, service.ErrInvalidArgument):
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid argument",
 		})
 
-	case codes.ResourceExhausted, codes.FailedPrecondition:
-		writeJSON(w, http.StatusConflict, map[string]string{
+	case errors.Is(err, service.ErrBudgetExceeded):
+		WriteJSON(w, http.StatusConflict, map[string]string{
 			"error": "budget exceeded",
 		})
 
-	case codes.NotFound:
-		writeJSON(w, http.StatusNotFound, map[string]string{
-			"error": status.Convert(err).Message(),
+	case errors.Is(err, service.ErrNotFound):
+		WriteJSON(w, http.StatusNotFound, map[string]string{
+			"error": "not found",
 		})
 
-	case codes.DeadlineExceeded:
-		writeJSON(w, http.StatusGatewayTimeout, map[string]string{
+	case errors.Is(err, service.ErrTimeout):
+		WriteJSON(w, http.StatusGatewayTimeout, map[string]string{
 			"error": "request timeout",
 		})
 
-	case codes.Canceled:
-		writeJSON(w, http.StatusGatewayTimeout, map[string]string{
+	case errors.Is(err, service.ErrCanceled):
+		WriteJSON(w, http.StatusGatewayTimeout, map[string]string{
 			"error": "request canceled",
 		})
 
 	default:
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
+		WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"error": "internal server error",
 		})
 	}
 }
 
-func (s *Server) reportSummaryHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) ReportSummary(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+		WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{
 			"error": "method not allowed",
 		})
 		return
@@ -198,7 +171,7 @@ func (s *Server) reportSummaryHandler(
 
 	fromValue := r.URL.Query().Get("from")
 	if fromValue == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "query parameter 'from' is required",
 		})
 		return
@@ -206,7 +179,7 @@ func (s *Server) reportSummaryHandler(
 
 	toValue := r.URL.Query().Get("to")
 	if toValue == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "query parameter 'to' is required",
 		})
 		return
@@ -216,7 +189,7 @@ func (s *Server) reportSummaryHandler(
 
 	from, err := time.Parse(dateLayout, fromValue)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "invalid 'from' date: expected YYYY-MM-DD",
 		})
 		return
@@ -224,14 +197,14 @@ func (s *Server) reportSummaryHandler(
 
 	to, err := time.Parse(dateLayout, toValue)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "invalid 'to' date: expected YYYY-MM-DD",
 		})
 		return
 	}
 
 	if from.After(to) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "'from' date must not be after 'to' date",
 		})
 		return
@@ -258,16 +231,13 @@ func (s *Server) reportSummaryHandler(
 		})
 	}
 
-	writeJSON(w, http.StatusOK, response)
+	WriteJSON(w, http.StatusOK, response)
 }
 
-func (s *Server) bulkImportTransactionsHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) BulkImportTransactions(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+		WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{
 			"error": "method not allowed",
 		})
 		return
@@ -276,23 +246,23 @@ func (s *Server) bulkImportTransactionsHandler(
 	var req api.BulkImportRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "invalid JSON",
 		})
 		return
 	}
 
 	if len(req.Transactions) == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "transactions must not be empty",
 		})
 		return
 	}
 
-	transactions := make([]ledger.Transaction, 0, len(req.Transactions))
+	transactions := make([]service.Transaction, 0, len(req.Transactions))
 
 	for _, item := range req.Transactions {
-		transactions = append(transactions, ledger.Transaction{
+		transactions = append(transactions, service.Transaction{
 			Amount:      item.Amount,
 			Category:    item.Category,
 			Description: item.Description,
@@ -305,7 +275,6 @@ func (s *Server) bulkImportTransactionsHandler(
 		transactions,
 		req.Workers,
 	)
-
 	if err != nil {
 		log.Printf("bulk import transactions: %v", err)
 		writeLedgerError(w, err)
@@ -325,16 +294,13 @@ func (s *Server) bulkImportTransactionsHandler(
 		})
 	}
 
-	writeJSON(w, http.StatusOK, response)
+	WriteJSON(w, http.StatusOK, response)
 }
 
-func (s *Server) exportTransactionsHandler(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (s *Server) ExportTransactions(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+		WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{
 			"error": "method not allowed",
 		})
 		return

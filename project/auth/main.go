@@ -54,11 +54,10 @@ func run() error {
 		return fmt.Errorf("initialize token manager: %w", err)
 	}
 
-	authService := service.NewAuthService(
+	var authService service.Auth = service.NewAuthService(
 		userRepository,
 		tokenManager,
 	)
-
 	listener, err := net.Listen("tcp", ":50052")
 	if err != nil {
 		return fmt.Errorf("listen on port 50052: %w", err)

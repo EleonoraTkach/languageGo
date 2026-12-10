@@ -1,8 +1,9 @@
-package main
+package router_test
 
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -11,18 +12,19 @@ import (
 	"time"
 
 	api "api-gateway/internal/api"
-	"api-gateway/internal/ledger"
+	"api-gateway/internal/handler"
+	"api-gateway/internal/middleware"
+	"api-gateway/internal/router"
+	"api-gateway/internal/service"
 
 	"github.com/golang-jwt/jwt/v5"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const jsonContentType = "application/json; charset=utf-8"
 const testJWTSecret = "test-secret-key-at-least-32-bytes-long"
 
 func generateTestJWT() string {
-	claims := JWTClaims{
+	claims := middleware.JWTClaims{
 		UserID: 1,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
@@ -40,15 +42,15 @@ func generateTestJWT() string {
 }
 
 type mockLedger struct {
-	budgets      []ledger.Budget
-	transactions []ledger.Transaction
+	budgets      []service.Budget
+	transactions []service.Transaction
 	nextID       int64
 }
 
 func newMockLedger() *mockLedger {
 	return &mockLedger{
-		budgets:      make([]ledger.Budget, 0),
-		transactions: make([]ledger.Transaction, 0),
+		budgets:      make([]service.Budget, 0),
+		transactions: make([]service.Transaction, 0),
 		nextID:       1,
 	}
 }
@@ -59,20 +61,14 @@ func (m *mockLedger) Ping(ctx context.Context) error {
 
 func (m *mockLedger) AddTransaction(
 	ctx context.Context,
-	tx ledger.Transaction,
-) (ledger.Transaction, error) {
+	tx service.Transaction,
+) (service.Transaction, error) {
 	if tx.Amount <= 0 {
-		return ledger.Transaction{}, status.Error(
-			codes.InvalidArgument,
-			"amount must be greater than 0",
-		)
+		return service.Transaction{}, fmt.Errorf("%w: amount must be greater than 0", service.ErrInvalidArgument)
 	}
 
 	if tx.Category == "" || tx.Date.IsZero() {
-		return ledger.Transaction{}, status.Error(
-			codes.InvalidArgument,
-			"invalid transaction",
-		)
+		return service.Transaction{}, fmt.Errorf("%w: invalid transaction", service.ErrInvalidArgument)
 	}
 
 	for _, budget := range m.budgets {
@@ -89,10 +85,7 @@ func (m *mockLedger) AddTransaction(
 		}
 
 		if spent+tx.Amount > budget.Limit {
-			return ledger.Transaction{}, status.Error(
-				codes.ResourceExhausted,
-				"budget exceeded",
-			)
+			return service.Transaction{}, service.ErrBudgetExceeded
 		}
 
 		break
@@ -108,8 +101,8 @@ func (m *mockLedger) AddTransaction(
 
 func (m *mockLedger) ListTransactions(
 	ctx context.Context,
-) ([]ledger.Transaction, error) {
-	result := make([]ledger.Transaction, len(m.transactions))
+) ([]service.Transaction, error) {
+	result := make([]service.Transaction, len(m.transactions))
 	copy(result, m.transactions)
 
 	return result, nil
@@ -117,16 +110,12 @@ func (m *mockLedger) ListTransactions(
 
 func (m *mockLedger) SetBudget(
 	ctx context.Context,
-	budget ledger.Budget,
-) (ledger.Budget, error) {
+	budget service.Budget,
+) (service.Budget, error) {
 	if budget.Category == "" || budget.Limit <= 0 {
-		return ledger.Budget{}, status.Error(
-			codes.InvalidArgument,
-			"invalid budget",
-		)
+		return service.Budget{}, fmt.Errorf("%w: invalid budget", service.ErrInvalidArgument)
 	}
 
-	// UPSERT: обновляем бюджет, если категория уже существует.
 	for i, existing := range m.budgets {
 		if existing.Category == budget.Category {
 			m.budgets[i] = budget
@@ -143,13 +132,13 @@ func (m *mockLedger) GetReportSummary(
 	ctx context.Context,
 	from time.Time,
 	to time.Time,
-) (ledger.ReportSummaryBudget, error) {
+) (service.ReportSummaryBudget, error) {
 	if err := ctx.Err(); err != nil {
-		return ledger.ReportSummaryBudget{}, err
+		return service.ReportSummaryBudget{}, err
 	}
 
-	summary := ledger.ReportSummaryBudget{
-		Categories: make([]ledger.CategoryReportBudget, 0),
+	summary := service.ReportSummaryBudget{
+		Categories: make([]service.CategoryReportBudget, 0),
 	}
 
 	spentByCategory := make(map[string]float64)
@@ -159,7 +148,6 @@ func (m *mockLedger) GetReportSummary(
 			continue
 		}
 
-		// Включаем весь конечный календарный день.
 		if tx.Date.After(to.AddDate(0, 0, 1).Add(-time.Nanosecond)) {
 			continue
 		}
@@ -183,7 +171,7 @@ func (m *mockLedger) GetReportSummary(
 			budgetUsage = spent / budgetLimit * 100
 		}
 
-		summary.Categories = append(summary.Categories, ledger.CategoryReportBudget{
+		summary.Categories = append(summary.Categories, service.CategoryReportBudget{
 			Category:    category,
 			BudgetLimit: budgetLimit,
 			Spent:       spent,
@@ -196,8 +184,8 @@ func (m *mockLedger) GetReportSummary(
 
 func (m *mockLedger) ListBudgets(
 	ctx context.Context,
-) ([]ledger.Budget, error) {
-	result := make([]ledger.Budget, len(m.budgets))
+) ([]service.Budget, error) {
+	result := make([]service.Budget, len(m.budgets))
 	copy(result, m.budgets)
 
 	return result, nil
@@ -205,15 +193,13 @@ func (m *mockLedger) ListBudgets(
 
 func (m *mockLedger) ImportTransactions(
 	ctx context.Context,
-	transactions []ledger.Transaction,
+	transactions []service.Transaction,
 	workers int,
-) (ledger.ImportSummary, error) {
-	summary := ledger.ImportSummary{
-		Errors: make([]ledger.ImportError, 0),
+) (service.ImportSummary, error) {
+	summary := service.ImportSummary{
+		Errors: make([]service.ImportError, 0),
 	}
 
-	// В тестовом mock обрабатываем записи последовательно:
-	// параллелизм проверяется отдельно на уровне Ledger.
 	_ = workers
 
 	for i, tx := range transactions {
@@ -224,9 +210,9 @@ func (m *mockLedger) ImportTransactions(
 		_, err := m.AddTransaction(ctx, tx)
 		if err != nil {
 			summary.Rejected++
-			summary.Errors = append(summary.Errors, ledger.ImportError{
+			summary.Errors = append(summary.Errors, service.ImportError{
 				Index:   i,
-				Message: status.Convert(err).Message(),
+				Message: err.Error(),
 			})
 			continue
 		}
@@ -246,13 +232,13 @@ func (m *mockLedger) ExportTransactions(
 func newTestRouter(t *testing.T) http.Handler {
 	t.Helper()
 
-	t.Setenv("JWT_SECRET", testJWTSecret)
-
 	client := newMockLedger()
-	server := NewServer(client)
-	router := NewRouter(server, &AuthHandler{})
+	server := handler.NewServer(client)
+	authHandler := handler.NewAuthHandler(nil)
 
-	return router.SetupRoutes()
+	appRouter := router.NewRouter(server, authHandler, testJWTSecret)
+
+	return appRouter.SetupRoutes()
 }
 
 func request(
