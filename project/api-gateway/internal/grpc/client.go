@@ -22,6 +22,19 @@ type Client struct {
 	client ledgerv1.LedgerServiceClient
 }
 
+type mappedError struct {
+	kind    error
+	message string
+}
+
+func (e *mappedError) Error() string {
+	return e.message
+}
+
+func (e *mappedError) Unwrap() error {
+	return e.kind
+}
+
 func NewClient(target string) (*Client, error) {
 	conn, err := grpc.NewClient(
 		target,
@@ -86,7 +99,10 @@ func mapGRPCError(err error) error {
 		serviceErr = service.ErrInternal
 	}
 
-	return fmt.Errorf("%w: %s", serviceErr, grpcStatus.Message())
+	return &mappedError{
+		kind:    serviceErr,
+		message: grpcStatus.Message(),
+	}
 }
 
 func (c *Client) Ping(ctx context.Context) error {

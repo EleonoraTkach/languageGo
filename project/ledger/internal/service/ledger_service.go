@@ -113,7 +113,8 @@ func (s *LedgerService) SetBudget(
 
 	if spent > b.Limit {
 		return fmt.Errorf(
-			"budget limit %.2f is less than already spent amount %.2f for category %q",
+			"%w: budget limit %.2f is less than already spent amount %.2f for category %q",
+			d.ErrBudgetExceeded,
 			b.Limit,
 			spent,
 			b.Category,

@@ -37,6 +37,19 @@ func (c *Client) Close() error {
 	return c.conn.Close()
 }
 
+type mappedError struct {
+	kind    error
+	message string
+}
+
+func (e *mappedError) Error() string {
+	return e.message
+}
+
+func (e *mappedError) Unwrap() error {
+	return e.kind
+}
+
 func mapAuthError(err error) error {
 	if err == nil {
 		return nil
@@ -52,19 +65,27 @@ func mapAuthError(err error) error {
 	switch st.Code() {
 	case codes.AlreadyExists:
 		serviceErr = service.ErrLoginAlreadyExists
+
 	case codes.InvalidArgument:
 		serviceErr = service.ErrInvalidArgument
+
 	case codes.Unauthenticated:
 		serviceErr = service.ErrInvalidCredentials
+
 	case codes.DeadlineExceeded:
 		serviceErr = service.ErrTimeout
+
 	case codes.Unavailable:
 		serviceErr = service.ErrAuthUnavailable
+
 	default:
 		serviceErr = service.ErrInternal
 	}
 
-	return fmt.Errorf("%w: %s", serviceErr, st.Message())
+	return &mappedError{
+		kind:    serviceErr,
+		message: st.Message(),
+	}
 }
 
 func (c *Client) Register(

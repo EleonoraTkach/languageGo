@@ -1,7 +1,7 @@
 package domain
 
 import (
-	"errors"
+	"fmt"
 	"time"
 )
 
@@ -15,15 +15,15 @@ type Transaction struct {
 
 func (t Transaction) Validate() error {
 	if t.Amount <= 0 {
-		return errors.New("amount must be greater than 0")
+		return fmt.Errorf("%w: amount must be greater than 0", ErrInvalidArgument)
 	}
 
 	if t.Category == "" {
-		return errors.New("category must not be empty")
+		return fmt.Errorf("%w: category must not be empty", ErrInvalidArgument)
 	}
 
 	if t.Date.IsZero() {
-		return errors.New("date must not be empty")
+		return fmt.Errorf("%w: date must not be empty", ErrInvalidArgument)
 	}
 
 	return nil

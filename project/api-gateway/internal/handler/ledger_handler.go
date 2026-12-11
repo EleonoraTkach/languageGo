@@ -22,13 +22,24 @@ func NewServer(client service.Ledger) *Server {
 	}
 }
 
+func writeTransactionDecodeError(w http.ResponseWriter, err error) {
+	var parseErr *time.ParseError
+
+	message := "invalid JSON"
+	if errors.As(err, &parseErr) {
+		message = "invalid date format"
+	}
+
+	WriteJSON(w, http.StatusBadRequest, map[string]string{
+		"error": message,
+	})
+}
+
 func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	var req api.CreateTransactionRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid JSON",
-		})
+		writeTransactionDecodeError(w, err)
 		return
 	}
 
@@ -130,27 +141,27 @@ func writeLedgerError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrInvalidArgument):
 		WriteJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid argument",
+			"error": err.Error(),
 		})
 
 	case errors.Is(err, service.ErrBudgetExceeded):
 		WriteJSON(w, http.StatusConflict, map[string]string{
-			"error": "budget exceeded",
+			"error": err.Error(),
 		})
 
 	case errors.Is(err, service.ErrNotFound):
 		WriteJSON(w, http.StatusNotFound, map[string]string{
-			"error": "not found",
+			"error": err.Error(),
 		})
 
 	case errors.Is(err, service.ErrTimeout):
 		WriteJSON(w, http.StatusGatewayTimeout, map[string]string{
-			"error": "request timeout",
+			"error": err.Error(),
 		})
 
 	case errors.Is(err, service.ErrCanceled):
 		WriteJSON(w, http.StatusGatewayTimeout, map[string]string{
-			"error": "request canceled",
+			"error": err.Error(),
 		})
 
 	default:
@@ -246,9 +257,7 @@ func (s *Server) BulkImportTransactions(w http.ResponseWriter, r *http.Request) 
 	var req api.BulkImportRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid JSON",
-		})
+		writeTransactionDecodeError(w, err)
 		return
 	}
 

@@ -3,7 +3,6 @@ package grpc
 import (
 	"context"
 	"errors"
-	"strings"
 
 	authv1 "auth/gen/auth/v1"
 	d "auth/internal/domain"
@@ -63,19 +62,39 @@ func (s *Server) Login(
 func mapAuthError(err error) error {
 	switch {
 	case errors.Is(err, d.ErrLoginAlreadyExists):
-		return status.Error(codes.AlreadyExists, "login already exists")
+		return status.Error(
+			codes.AlreadyExists,
+			"login already exists",
+		)
 
 	case errors.Is(err, service.ErrInvalidCredentials):
-		return status.Error(codes.Unauthenticated, "invalid login or password")
+		return status.Error(
+			codes.Unauthenticated,
+			"invalid login or password",
+		)
 
 	case errors.Is(err, service.ErrInvalidInput):
-		return status.Error(codes.InvalidArgument, err.Error())
+		return status.Error(
+			codes.InvalidArgument,
+			err.Error(),
+		)
 
-	case strings.HasPrefix(err.Error(), "login must "),
-		strings.HasPrefix(err.Error(), "password must "):
-		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, context.DeadlineExceeded):
+		return status.Error(
+			codes.DeadlineExceeded,
+			"request timeout",
+		)
+
+	case errors.Is(err, context.Canceled):
+		return status.Error(
+			codes.Canceled,
+			"request canceled",
+		)
 
 	default:
-		return status.Error(codes.Internal, "internal auth error")
+		return status.Error(
+			codes.Internal,
+			"internal auth error",
+		)
 	}
 }

@@ -1,7 +1,7 @@
 package domain
 
 import (
-	"errors"
+	"fmt"
 )
 
 type Budget struct {
@@ -11,11 +11,11 @@ type Budget struct {
 
 func (b Budget) Validate() error {
 	if b.Limit <= 0 {
-		return errors.New("limit must be greater than 0")
+		return fmt.Errorf("%w: limit must be greater than 0", ErrInvalidArgument)
 	}
 
 	if b.Category == "" {
-		return errors.New("category must not be empty")
+		return fmt.Errorf("%w: category must not be empty", ErrInvalidArgument)
 	}
 
 	return nil

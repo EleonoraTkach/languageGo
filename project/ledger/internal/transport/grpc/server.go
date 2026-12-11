@@ -285,6 +285,9 @@ func mapError(err error) error {
 	case errors.Is(err, d.ErrBudgetNotFound):
 		return status.Error(codes.NotFound, err.Error())
 
+	case errors.Is(err, d.ErrInvalidArgument):
+		return status.Error(codes.InvalidArgument, err.Error())
+
 	default:
 		return status.Error(codes.Internal, err.Error())
 	}

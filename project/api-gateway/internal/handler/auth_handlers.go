@@ -133,7 +133,7 @@ func writeAuthError(w http.ResponseWriter, err error) {
 
 	case errors.Is(err, service.ErrInvalidArgument):
 		WriteJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid argument",
+			"error": err.Error(),
 		})
 
 	case errors.Is(err, service.ErrInvalidCredentials):
