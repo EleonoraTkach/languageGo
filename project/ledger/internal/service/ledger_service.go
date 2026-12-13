@@ -178,8 +178,10 @@ func (s *LedgerService) ListBudgets(
 			log.Printf("Budget cache contains invalid JSON: %s", cacheKey)
 			_ = s.cache.Delete(ctx, cacheKey)
 
-		} else if !errors.Is(err, ErrCacheMiss) {
-			log.Printf("Budget cache read error: %v", err)
+		} else if errors.Is(err, ErrCacheMiss) {
+			log.Printf("Redis cache MISS: %s", cacheKey)
+		} else {
+			log.Printf("Redis cache read error: %v", err)
 		}
 	}
 
@@ -257,8 +259,10 @@ func (s *LedgerService) GetReportSummary(
 			log.Printf("Report cache contains invalid JSON: %s", cacheKey)
 			_ = s.cache.Delete(ctx, cacheKey)
 
-		} else if !errors.Is(err, ErrCacheMiss) {
-			log.Printf("Report cache read error: %v", err)
+		} else if errors.Is(err, ErrCacheMiss) {
+			log.Printf("Redis cache MISS: %s", cacheKey)
+		} else {
+			log.Printf("Redis cache read error: %v", err)
 		}
 	}
 

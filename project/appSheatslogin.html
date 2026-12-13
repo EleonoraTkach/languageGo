@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; padding: 18px; color: #202124; }
+      h2 { margin: 0 0 14px; font-size: 20px; }
+      .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+      button, .tab {
+        border: 0; border-radius: 6px; padding: 10px 14px;
+        cursor: pointer; font-size: 14px;
+      }
+      .tab { background: #eee; color: #333; flex: 1; }
+      .tab.active { background: #1a73e8; color: white; }
+      label { display: block; margin: 12px 0 5px; font-size: 13px; }
+      input {
+        box-sizing: border-box; width: 100%; padding: 10px;
+        border: 1px solid #dadce0; border-radius: 5px; font-size: 14px;
+      }
+      .submit { width: 100%; margin-top: 18px; background: #188038; color: white; }
+      .submit:disabled { opacity: .6; cursor: wait; }
+      #message { margin-top: 14px; white-space: pre-wrap; font-size: 13px; }
+      .error { color: #b3261e; }
+      .success { color: #137333; }
+      .hint { color: #5f6368; font-size: 12px; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <h2 id="heading">Вход в CashCraft</h2>
+
+    <div class="tabs">
+      <button class="tab active" id="loginTab" onclick="setMode('login')">Войти</button>
+      <button class="tab" id="registerTab" onclick="setMode('register')">Регистрация</button>
+    </div>
+
+    <form id="accountForm" onsubmit="submitForm(event)">
+      <label for="login">Логин</label>
+      <input id="login" name="login" type="text" minlength="3" maxlength="50"
+             autocomplete="username" required>
+
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password" required>
+
+      <div id="repeatBlock" style="display:none">
+        <label for="passwordRepeat">Повтори пароль</label>
+        <input id="passwordRepeat" name="passwordRepeat" type="password"
+               autocomplete="new-password">
+      </div>
+
+      <button class="submit" id="submitButton" type="submit">Войти</button>
+    </form>
+
+    <div id="message" role="status"></div>
+    <div class="hint">Для регистрации используй логин и пароль, которые ещё не заняты.</div>
+
+    <script>
+      let mode = 'login';
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        const registering = mode === 'register';
+        document.getElementById('heading').textContent =
+          registering ? 'Регистрация в CashCraft' : 'Вход в CashCraft';
+        document.getElementById('repeatBlock').style.display =
+          registering ? 'block' : 'none';
+        document.getElementById('passwordRepeat').required = registering;
+        document.getElementById('submitButton').textContent =
+          registering ? 'Создать аккаунт' : 'Войти';
+        document.getElementById('loginTab').classList.toggle('active', !registering);
+        document.getElementById('registerTab').classList.toggle('active', registering);
+        document.getElementById('password').autocomplete =
+          registering ? 'new-password' : 'current-password';
+        showMessage('', '');
+      }
+
+      function showMessage(message, type) {
+        const node = document.getElementById('message');
+        node.textContent = message;
+        node.className = type;
+      }
+
+      function submitForm(event) {
+        event.preventDefault();
+
+        const login = document.getElementById('login').value.trim();
+        const password = document.getElementById('password').value;
+        const repeat = document.getElementById('passwordRepeat').value;
+        const button = document.getElementById('submitButton');
+
+        if (!login || !password) {
+          showMessage('Заполни логин и пароль.', 'error');
+          return;
+        }
+        if (mode === 'register' && password !== repeat) {
+          showMessage('Пароли не совпадают.', 'error');
+          return;
+        }
+
+        button.disabled = true;
+        showMessage(mode === 'register' ? 'Создаём аккаунт…' : 'Выполняется вход…', '');
+
+        const success = function(message) {
+          showMessage(message, 'success');
+          button.disabled = false;
+          if (mode === 'register' && message.indexOf('Теперь войди') !== -1) {
+            setMode('login');
+          } else {
+            setTimeout(function() { google.script.host.close(); }, 900);
+          }
+        };
+
+        const failure = function(error) {
+          const message = error && error.message ? error.message : String(error);
+          showMessage(message, 'error');
+          button.disabled = false;
+        };
+
+        if (mode === 'register') {
+          google.script.run
+            .withSuccessHandler(success)
+            .withFailureHandler(failure)
+            .register(login, password, repeat);
+        } else {
+          google.script.run
+            .withSuccessHandler(success)
+            .withFailureHandler(failure)
+            .login(login, password);
+        }
+      }
+    </script>
+  </body>
+</html>
