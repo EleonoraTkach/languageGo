@@ -8,10 +8,10 @@ CREATE TABLE budgets (
 
 CREATE TABLE expenses (
     id SERIAL PRIMARY KEY,
-    amount NUMERIC(14,2) NOT NULL CHECK (amount <> 0),
+    amount NUMERIC(14,2) NOT NULL CHECK (amount > 0),
     category TEXT NOT NULL,
     description TEXT,
-    date DATE NOT NULL
+    date TIMESTAMPTZ NOT NULL
 );
 -- +goose StatementEnd
 

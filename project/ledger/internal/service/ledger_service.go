@@ -37,9 +37,16 @@ func NewLedgerService(
 	}
 }
 
-func (s *LedgerService) lockCategory(category string) func() {
+func (s *LedgerService) lockCategory(
+	ctx context.Context,
+	category string,
+) func() {
+	userID, _ := identity.UserIDFromContext(ctx)
+
+	key := fmt.Sprintf("%d:%s", userID, category)
+
 	value, _ := s.categoryLocks.LoadOrStore(
-		category,
+		key,
 		&sync.Mutex{},
 	)
 
@@ -57,7 +64,7 @@ func (s *LedgerService) AddTransaction(
 		return d.Transaction{}, err
 	}
 
-	unlock := s.lockCategory(tx.Category)
+	unlock := s.lockCategory(ctx, tx.Category)
 	defer unlock()
 
 	if err := ctx.Err(); err != nil {
@@ -99,7 +106,7 @@ func (s *LedgerService) SetBudget(
 		return err
 	}
 
-	unlock := s.lockCategory(b.Category)
+	unlock := s.lockCategory(ctx, b.Category)
 	defer unlock()
 
 	spent, err := s.transactions.GetSpentByCategory(ctx, b.Category)

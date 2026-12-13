@@ -23,7 +23,7 @@ func (t Transaction) Validate() error {
 	}
 
 	if t.Date.IsZero() {
-		return fmt.Errorf("%w: date must not be empty", ErrInvalidArgument)
+		return fmt.Errorf("%w: date must be in RFC3339 format (e.g. 2026-12-12T15:00:00Z)", ErrInvalidArgument)
 	}
 
 	return nil

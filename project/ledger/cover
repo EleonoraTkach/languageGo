@@ -1,490 +1,826 @@
-
-<!DOCTYPE html>
-<html>
-	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-		<title>ledger: Go Coverage Report</title>
-		<style>
-			body {
-				background: black;
-				color: rgb(80, 80, 80);
-			}
-			body, pre, #legend span {
-				font-family: Menlo, monospace;
-				font-weight: bold;
-			}
-			#topbar {
-				background: black;
-				position: fixed;
-				top: 0; left: 0; right: 0;
-				height: 42px;
-				border-bottom: 1px solid rgb(80, 80, 80);
-			}
-			#content {
-				margin-top: 50px;
-			}
-			#nav, #legend {
-				float: left;
-				margin-left: 10px;
-			}
-			#legend {
-				margin-top: 12px;
-			}
-			#nav {
-				margin-top: 10px;
-			}
-			#legend span {
-				margin: 0 5px;
-			}
-			.cov0 { color: rgb(192, 0, 0) }
-.cov1 { color: rgb(128, 128, 128) }
-.cov2 { color: rgb(116, 140, 131) }
-.cov3 { color: rgb(104, 152, 134) }
-.cov4 { color: rgb(92, 164, 137) }
-.cov5 { color: rgb(80, 176, 140) }
-.cov6 { color: rgb(68, 188, 143) }
-.cov7 { color: rgb(56, 200, 146) }
-.cov8 { color: rgb(44, 212, 149) }
-.cov9 { color: rgb(32, 224, 152) }
-.cov10 { color: rgb(20, 236, 155) }
-
-		</style>
-	</head>
-	<body>
-		<div id="topbar">
-			<div id="nav">
-				<select id="files">
-				
-				<option value="file0">ledger/main.go (0.0%)</option>
-				
-				<option value="file1">ledger/models/budget.go (77.8%)</option>
-				
-				<option value="file2">ledger/models/transaction.go (85.7%)</option>
-				
-				<option value="file3">ledger/repository/memory.go (54.5%)</option>
-				
-				</select>
-			</div>
-			<div id="legend">
-				<span>not tracked</span>
-			
-				<span class="cov0">not covered</span>
-				<span class="cov8">covered</span>
-			
-			</div>
-		</div>
-		<div id="content">
-		
-		<pre class="file" id="file0" style="display: none">package main
-
-import (
-        "bufio"
-        "fmt"
-        "os"
-        "time"
-
-        m "ledger/models"
-        "ledger/repository"
-)
-
-func runBudgetScenario() (*repository.Storage, error) {
-        <span class="cov0" title="0">storage := repository.NewStorage()
-</span>
-        <span class="cov0" title="0">storage.SetBudget(m.Budget{
-                Category: "еда",
-                Limit:    5000,
-                From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-                To:       time.Date(2026, 10, 31, 23, 59, 59, 0, time.UTC),
-        })
-</span>
-        <span class="cov0" title="0">fmt.Println("Бюджет: 5000")
-</span>
-        <span class="cov0" title="0">file, err := os.Open("budgets.json")
-        if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Ошибка открытия budgets.json:", err)
-</span>        } else {
-                <span class="cov0" title="0">defer file.Close()
-</span>
-                <span class="cov0" title="0">reader := bufio.NewReader(file)
-</span>
-                <span class="cov0" title="0">if err := storage.LoadBudgets(reader); err != nil </span>{
-                        <span class="cov0" title="0">fmt.Println("Ошибка загрузки бюджетов:", err)
-</span>                } else {
-                        <span class="cov0" title="0">fmt.Println("Бюджеты из файла успешно загружены")
-</span>                }
-        }
-
-        <span class="cov0" title="0">fmt.Println("Бюджеты успешно загружены")
-        budgets := storage.ListBudgets()
-</span>
-        <span class="cov0" title="0">fmt.Println("Количество бюджетов:", len(budgets))
-        fmt.Println("Список бюджетов:")
-</span>
-        <span class="cov0" title="0">for _, budget := range budgets </span>{
-                <span class="cov0" title="0">fmt.Printf(
-                        "Категория: %s, Лимит: %.2f, Период: %s - %s\n",
-                        budget.Category,
-                        budget.Limit,
-                        budget.From.Format("02.01.2006"),
-                        budget.To.Format("02.01.2006"),
-                )
-</span>        }
-
-        <span class="cov0" title="0">err = storage.AddTransaction(m.Transaction{
-                Amount:      3000,
-                Category:    "еда",
-                Description: "продукты",
-                Date:        time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC),
-        })
-</span>
-        <span class="cov0" title="0">if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Первая транзакция: ошибка:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Первая транзакция: успешно добавлена")
-</span>        }
-
-        <span class="cov0" title="0">err = storage.AddTransaction(m.Transaction{
-                Amount:      2500,
-                Category:    "еда",
-                Description: "ресторан",
-                Date:        time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC),
-        })
-</span>
-        <span class="cov0" title="0">if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Вторая транзакция: ошибка:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Вторая транзакция: успешно добавлена")
-</span>        }
-
-        <span class="cov0" title="0">err = storage.AddTransaction(m.Transaction{
-                Amount:      2000,
-                Category:    "еда",
-                Description: "продукты в ноябре",
-                Date:        time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC),
-        })
-</span>
-        <span class="cov0" title="0">if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Транзакция вне периода: ошибка:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Транзакция вне периода: успешно добавлена")
-</span>        }
-
-        <span class="cov0" title="0">err = storage.AddTransaction(m.Transaction{
-                Amount:      4000,
-                Category:    "развлечения",
-                Description: "кино",
-                Date:        time.Date(2026, 10, 20, 19, 0, 0, 0, time.UTC),
-        })
-</span>
-        <span class="cov0" title="0">if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Транзакция без бюджета: ошибка:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Транзакция без бюджета: успешно добавлена")
-</span>        }
-
-        <span class="cov0" title="0">transactions := storage.ListTransactions()
-</span>
-        <span class="cov0" title="0">fmt.Println("Количество сохранённых транзакций:", len(transactions))
-</span>
-        <span class="cov0" title="0">fmt.Println("Список транзакций:")
-        for _, tx := range transactions </span>{
-                <span class="cov0" title="0">fmt.Printf(
-                        "Категория: %s, Сумма: %.2f, Описание: %s, Дата: %s\n",
-                        tx.Category,
-                        tx.Amount,
-                        tx.Description,
-                        tx.Date.Format("02.01.2006 15:04"),
-                )
-</span>        }
-
-        <span class="cov0" title="0">return storage, nil</span>
-}
-
-func CheckValid(v m.Validatable) error {
-        <span class="cov0" title="0">return v.Validate()
-</span>}
-
-func main() {
-        <span class="cov0" title="0">_, err := runBudgetScenario()
-</span>
-        <span class="cov0" title="0">if err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Ошибка выполнения:", err)
-</span>        }
-
-        <span class="cov0" title="0">transaction := m.Transaction{
-                ID:          1,
-                Amount:      100,
-                Category:    "",
-                Description: "Lunch",
-                Date:        time.Now(),
-</span>        }
-
-        <span class="cov0" title="0">budget := m.Budget{
-                Category: "Food",
-                Limit:    -1,
-                From:     time.Now(),
-                To:       time.Now().AddDate(0, 1, 0),
-</span>        }
-
-        <span class="cov0" title="0">if err := CheckValid(transaction); err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Transaction:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Transaction is valid")
-</span>        }
-
-        <span class="cov0" title="0">if err := CheckValid(budget); err != nil </span>{
-                <span class="cov0" title="0">fmt.Println("Budget:", err)
-</span>        } else {
-                <span class="cov0" title="0">fmt.Println("Budget is valid")
-</span>        }
-}
-</pre>
-		
-		<pre class="file" id="file1" style="display: none">package models
-
-import (
-        "errors"
-        "time"
-)
-
-type Budget struct {
-        Category string    `json:"category"`
-        Limit    float64   `json:"limit"`
-        From     time.Time `json:"from"`
-        To       time.Time `json:"to"`
-}
-
-func (b Budget) Validate() error {
-        <span class="cov8" title="1">if b.Limit &lt;= 0 </span>{
-                <span class="cov8" title="1">return errors.New("limit must be greater than 0")
-</span>        }
-
-        <span class="cov8" title="1">if b.Category == "" </span>{
-                <span class="cov8" title="1">return errors.New("category must not be empty")
-</span>        }
-
-        <span class="cov8" title="1">if b.From.IsZero() </span>{
-                <span class="cov0" title="0">return errors.New("from date is required")
-</span>        }
-
-        <span class="cov8" title="1">if b.To.IsZero() </span>{
-                <span class="cov0" title="0">return errors.New("to date is required")
-</span>        }
-
-        <span class="cov8" title="1">return nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file2" style="display: none">package models
-
-import (
-        "errors"
-        "time"
-)
-
-type Transaction struct {
-        ID          int       `json:"id"`
-        Amount      float64   `json:"amount"`
-        Category    string    `json:"category"`
-        Description string    `json:"description"`
-        Date        time.Time `json:"date"`
-}
-
-func (t Transaction) Validate() error {
-        <span class="cov8" title="1">if t.Amount &lt;= 0 </span>{
-                <span class="cov8" title="1">return errors.New("amount must be greater than 0")
-</span>        }
-
-        <span class="cov8" title="1">if t.Category == "" </span>{
-                <span class="cov8" title="1">return errors.New("category must not be empty")
-</span>        }
-
-        <span class="cov8" title="1">if t.Date.IsZero() </span>{
-                <span class="cov0" title="0">return errors.New("date must not be empty")
-</span>        }
-
-        <span class="cov8" title="1">return nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file3" style="display: none">package repository
-
-import (
-        "encoding/json"
-        "errors"
-        "fmt"
-        "io"
-        m "ledger/models"
-        "time"
-)
-
-var ErrBudgetExceeded = errors.New("budget exceeded")
-
-type Storage struct {
-        transactions []m.Transaction
-        budgets      map[string][]m.Budget
-}
-
-/*
-Требование по чеклисту (в задании пункт 2) добавить по умолчанию, в дальшейшем УДАЛИТЬ
-*/
-func NewStorage() *Storage {
-        <span class="cov8" title="1">return &amp;Storage{
-                transactions: make([]m.Transaction, 0),
-                budgets: map[string][]m.Budget{
-                        "еда": {
-                                {
-                                        Category: "еда",
-                                        Limit:    5000,
-                                        From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-                                        To:       time.Date(2026, 10, 31, 23, 59, 59, 0, time.UTC),
-                                },
-                        },
-                        "транспорт": {
-                                {
-                                        Category: "транспорт",
-                                        Limit:    3000,
-                                        From:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-                                        To:       time.Date(2026, 10, 31, 23, 59, 59, 0, time.UTC),
-                                },
-                        },
-                },
-</span>        }
-}
-
-/*
-1. Транзакция должна быть больше 0
-2. Если для транзакции нет категории или периода бюджета, то добавляем
-3. Если для транзакции есть категория и период бюджета, но сумма превышает бюджет, то выбрасываем ошибку
-*/
-func (s *Storage) AddTransaction(tx m.Transaction) error {
-        <span class="cov8" title="1">if err := tx.Validate(); err != nil </span>{
-                <span class="cov0" title="0">return err
-</span>        }
-        <span class="cov8" title="1">budgets, exists := s.budgets[tx.Category]
-</span>
-        <span class="cov8" title="1">if !exists </span>{
-                <span class="cov0" title="0">s.transactions = append(s.transactions, tx)
-                return nil
-</span>        }
-
-        <span class="cov8" title="1">for _, budget := range budgets </span>{
-                <span class="cov8" title="1">if tx.Date.Before(budget.From) || tx.Date.After(budget.To) </span>{
-                        <span class="cov0" title="0">continue</span>
-                }
-
-                <span class="cov8" title="1">var total float64
-</span>
-                <span class="cov8" title="1">for _, existingTx := range s.transactions </span>{
-                        <span class="cov8" title="1">if existingTx.Category != tx.Category </span>{
-                                <span class="cov0" title="0">continue</span>
-                        }
-
-                        <span class="cov8" title="1">if existingTx.Date.Before(budget.From) ||
-                                existingTx.Date.After(budget.To) </span>{
-                                <span class="cov0" title="0">continue</span>
-                        }
-
-                        <span class="cov8" title="1">total += existingTx.Amount</span>
-                }
-
-                <span class="cov8" title="1">if total+tx.Amount &gt; budget.Limit </span>{
-                        <span class="cov8" title="1">return ErrBudgetExceeded
-</span>                }
-        }
-
-        <span class="cov8" title="1">s.transactions = append(s.transactions, tx)
-</span>
-        <span class="cov8" title="1">return nil</span>
-}
-
-func (s *Storage) ListTransactions() []m.Transaction {
-        <span class="cov8" title="1">copiedTransactions := make([]m.Transaction, len(s.transactions))
-        copy(copiedTransactions, s.transactions)
-</span>
-        <span class="cov8" title="1">return copiedTransactions
-</span>}
-
-func (s *Storage) ListBudgets() []m.Budget {
-        <span class="cov0" title="0">var budgets []m.Budget
-</span>
-        <span class="cov0" title="0">for _, categoryBudgets := range s.budgets </span>{
-                <span class="cov0" title="0">budgets = append(budgets, categoryBudgets...)
-</span>        }
-
-        <span class="cov0" title="0">return budgets</span>
-}
-
-func (s *Storage) SetBudget(b m.Budget) error {
-
-        <span class="cov8" title="1">if err := b.Validate(); err != nil </span>{
-                <span class="cov0" title="0">return err
-</span>        }
-
-        <span class="cov8" title="1">budgets := s.budgets[b.Category]
-</span>
-        <span class="cov8" title="1">for i, budget := range budgets </span>{
-                <span class="cov0" title="0">if budget.From.Equal(b.From) &amp;&amp; budget.To.Equal(b.To) </span>{
-                        <span class="cov0" title="0">budgets[i] = b
-                        s.budgets[b.Category] = budgets
-                        return nil
-</span>                }
-        }
-
-        <span class="cov8" title="1">s.budgets[b.Category] = append(budgets, b)
-        return nil</span>
-}
-
-func (s *Storage) LoadBudgets(r io.Reader) error {
-        <span class="cov0" title="0">var budgets []m.Budget
-</span>
-        <span class="cov0" title="0">decoder := json.NewDecoder(r)
-</span>
-        <span class="cov0" title="0">if err := decoder.Decode(&amp;budgets); err != nil </span>{
-                <span class="cov0" title="0">return fmt.Errorf("failed to parse budgets: %w", err)
-</span>        }
-
-        <span class="cov0" title="0">for _, budget := range budgets </span>{
-                <span class="cov0" title="0">s.SetBudget(budget)
-</span>        }
-
-        <span class="cov0" title="0">return nil</span>
-}
-
-// Reset очищает транзакции и бюджеты в памяти.
-func (s *Storage) Reset() {
-        <span class="cov8" title="1">s.transactions = nil
-        s.budgets = make(map[string][]m.Budget)
-</span>}
-</pre>
-		
-		</div>
-	</body>
-	<script>
-	(function() {
-		var files = document.getElementById('files');
-		var visible;
-		files.addEventListener('change', onChange, false);
-		function select(part) {
-			if (visible)
-				visible.style.display = 'none';
-			visible = document.getElementById(part);
-			if (!visible)
-				return;
-			files.value = part;
-			visible.style.display = 'block';
-			location.hash = part;
-		}
-		function onChange() {
-			select(files.value);
-			window.scrollTo(0, 0);
-		}
-		if (location.hash != "") {
-			select(location.hash.substr(1));
-		}
-		if (!visible) {
-			select("file0");
-		}
-	})();
-	</script>
-</html>
+mode: set
+ledger/internal/domain/budget.go:13.2,13.18 1 1
+ledger/internal/domain/budget.go:14.3,15.1 1 1
+ledger/internal/domain/budget.go:17.2,17.22 1 1
+ledger/internal/domain/budget.go:18.3,19.1 1 1
+ledger/internal/domain/budget.go:21.2,21.12 1 1
+ledger/internal/domain/transaction.go:17.2,17.19 1 1
+ledger/internal/domain/transaction.go:18.3,19.1 1 1
+ledger/internal/domain/transaction.go:21.2,21.22 1 1
+ledger/internal/domain/transaction.go:22.3,23.1 1 1
+ledger/internal/domain/transaction.go:25.2,25.21 1 1
+ledger/internal/domain/transaction.go:26.3,27.1 1 1
+ledger/internal/domain/transaction.go:29.2,29.12 1 1
+ledger/internal/service/ledger_service.go:32.2,37.1 1 1
+ledger/internal/service/ledger_service.go:44.2,45.1 6 1
+ledger/internal/service/ledger_service.go:46.2,47.1 6 1
+ledger/internal/service/ledger_service.go:48.2,52.1 6 1
+ledger/internal/service/ledger_service.go:53.2,55.1 6 1
+ledger/internal/service/ledger_service.go:56.2,57.1 6 1
+ledger/internal/service/ledger_service.go:63.2,63.38 1 1
+ledger/internal/service/ledger_service.go:64.3,65.1 1 1
+ledger/internal/service/ledger_service.go:67.2,69.1 3 1
+ledger/internal/service/ledger_service.go:70.2,70.34 3 1
+ledger/internal/service/ledger_service.go:71.3,72.1 1 1
+ledger/internal/service/ledger_service.go:74.2,75.16 2 1
+ledger/internal/service/ledger_service.go:76.3,76.42 1 1
+ledger/internal/service/ledger_service.go:77.4,78.1 1 1
+ledger/internal/service/ledger_service.go:80.3,83.4 1 1
+ledger/internal/service/ledger_service.go:86.2,87.16 2 1
+ledger/internal/service/ledger_service.go:88.3,92.1 1 1
+ledger/internal/service/ledger_service.go:94.2,94.36 1 1
+ledger/internal/service/ledger_service.go:95.3,96.1 1 1
+ledger/internal/service/ledger_service.go:98.2,98.47 1 1
+ledger/internal/service/ledger_service.go:105.2,105.37 1 1
+ledger/internal/service/ledger_service.go:106.3,107.1 1 1
+ledger/internal/service/ledger_service.go:109.2,111.1 4 1
+ledger/internal/service/ledger_service.go:112.2,113.16 4 1
+ledger/internal/service/ledger_service.go:114.3,119.1 1 1
+ledger/internal/service/ledger_service.go:121.2,121.21 1 1
+ledger/internal/service/ledger_service.go:122.3,129.1 1 1
+ledger/internal/service/ledger_service.go:131.2,131.52 1 1
+ledger/internal/service/ledger_service.go:132.3,133.1 1 1
+ledger/internal/service/ledger_service.go:135.2,135.20 1 1
+ledger/internal/service/ledger_service.go:136.3,137.9 2 0
+ledger/internal/service/ledger_service.go:138.4,139.1 2 0
+ledger/internal/service/ledger_service.go:140.4,140.56 2 0
+ledger/internal/service/ledger_service.go:141.5,142.1 1 0
+ledger/internal/service/ledger_service.go:146.2,146.12 1 1
+ledger/internal/service/ledger_service.go:154.2,155.1 1 1
+ledger/internal/service/ledger_service.go:160.2,161.9 2 0
+ledger/internal/service/ledger_service.go:162.3,163.1 1 0
+ledger/internal/service/ledger_service.go:165.2,166.1 2 0
+ledger/internal/service/ledger_service.go:167.2,167.20 2 0
+ledger/internal/service/ledger_service.go:168.3,169.1 2 0
+ledger/internal/service/ledger_service.go:170.3,170.17 2 0
+ledger/internal/service/ledger_service.go:171.4,172.1 2 0
+ledger/internal/service/ledger_service.go:173.4,173.59 2 0
+ledger/internal/service/ledger_service.go:174.5,176.1 2 0
+ledger/internal/service/ledger_service.go:178.4,179.37 2 0
+ledger/internal/service/ledger_service.go:181.10,181.43 1 0
+ledger/internal/service/ledger_service.go:182.4,183.1 1 0
+ledger/internal/service/ledger_service.go:186.2,187.16 2 0
+ledger/internal/service/ledger_service.go:188.3,189.1 1 0
+ledger/internal/service/ledger_service.go:191.2,191.20 1 0
+ledger/internal/service/ledger_service.go:192.3,193.17 2 0
+ledger/internal/service/ledger_service.go:194.4,196.1 2 0
+ledger/internal/service/ledger_service.go:198.3,203.17 1 0
+ledger/internal/service/ledger_service.go:204.4,205.1 1 0
+ledger/internal/service/ledger_service.go:207.2,207.21 1 0
+ledger/internal/service/ledger_service.go:213.2,214.1 1 1
+ledger/internal/service/ledger_service.go:217.2,217.17 1 1
+ledger/internal/service/ledger_service.go:218.3,219.1 1 1
+ledger/internal/service/ledger_service.go:221.2,221.29 1 1
+ledger/internal/service/ledger_service.go:230.2,230.34 1 1
+ledger/internal/service/ledger_service.go:231.3,232.1 1 1
+ledger/internal/service/ledger_service.go:234.2,235.9 2 1
+ledger/internal/service/ledger_service.go:236.3,237.1 1 1
+ledger/internal/service/ledger_service.go:239.2,245.1 2 1
+ledger/internal/service/ledger_service.go:246.2,246.20 2 1
+ledger/internal/service/ledger_service.go:247.3,248.1 2 0
+ledger/internal/service/ledger_service.go:249.3,249.17 2 0
+ledger/internal/service/ledger_service.go:250.4,251.1 2 0
+ledger/internal/service/ledger_service.go:252.4,252.59 2 0
+ledger/internal/service/ledger_service.go:253.5,255.1 2 0
+ledger/internal/service/ledger_service.go:257.4,258.37 2 0
+ledger/internal/service/ledger_service.go:260.10,260.43 1 0
+ledger/internal/service/ledger_service.go:261.4,262.1 1 0
+ledger/internal/service/ledger_service.go:265.2,266.16 2 1
+ledger/internal/service/ledger_service.go:267.3,270.1 1 1
+ledger/internal/service/ledger_service.go:272.2,272.34 1 1
+ledger/internal/service/ledger_service.go:273.3,274.1 1 0
+ledger/internal/service/ledger_service.go:276.2,278.1 2 1
+ledger/internal/service/ledger_service.go:280.2,280.26 2 1
+ledger/internal/service/ledger_service.go:281.3,282.1 1 1
+ledger/internal/service/ledger_service.go:284.2,286.1 7 1
+ledger/internal/service/ledger_service.go:287.2,289.1 7 1
+ledger/internal/service/ledger_service.go:290.2,292.1 7 1
+ledger/internal/service/ledger_service.go:293.2,293.12 7 1
+ledger/internal/service/ledger_service.go:294.3,295.1 4 1
+ledger/internal/service/ledger_service.go:296.3,298.1 4 1
+ledger/internal/service/ledger_service.go:299.3,299.7 4 1
+ledger/internal/service/ledger_service.go:300.4,300.11 1 1
+ledger/internal/service/ledger_service.go:302.5,302.56 1 0
+ledger/internal/service/ledger_service.go:305.5,305.11 1 0
+ledger/internal/service/ledger_service.go:308.5,308.11 1 1
+ledger/internal/service/ledger_service.go:313.2,314.1 2 1
+ledger/internal/service/ledger_service.go:315.2,315.38 2 1
+ledger/internal/service/ledger_service.go:316.3,317.1 2 1
+ledger/internal/service/ledger_service.go:318.3,318.35 2 1
+ledger/internal/service/ledger_service.go:319.4,320.1 2 1
+ledger/internal/service/ledger_service.go:321.4,321.40 2 1
+ledger/internal/service/ledger_service.go:322.5,324.1 2 0
+ledger/internal/service/ledger_service.go:326.4,332.1 2 1
+ledger/internal/service/ledger_service.go:333.4,333.18 2 1
+ledger/internal/service/ledger_service.go:334.5,337.1 3 0
+ledger/internal/service/ledger_service.go:339.4,339.22 1 1
+ledger/internal/service/ledger_service.go:343.2,344.1 4 1
+ledger/internal/service/ledger_service.go:345.2,347.1 4 1
+ledger/internal/service/ledger_service.go:348.2,348.34 4 1
+ledger/internal/service/ledger_service.go:349.3,350.1 1 0
+ledger/internal/service/ledger_service.go:352.2,352.27 1 1
+ledger/internal/service/ledger_service.go:353.3,355.46 1 1
+ledger/internal/service/ledger_service.go:356.4,359.1 1 0
+ledger/internal/service/ledger_service.go:362.2,362.27 1 1
+ledger/internal/service/ledger_service.go:363.3,363.17 1 1
+ledger/internal/service/ledger_service.go:364.4,367.1 1 0
+ledger/internal/service/ledger_service.go:370.2,370.38 1 1
+ledger/internal/service/ledger_service.go:371.3,372.1 5 1
+ledger/internal/service/ledger_service.go:373.3,374.1 5 1
+ledger/internal/service/ledger_service.go:375.3,377.1 5 1
+ledger/internal/service/ledger_service.go:378.3,378.17 5 1
+ledger/internal/service/ledger_service.go:379.4,379.44 1 1
+ledger/internal/service/ledger_service.go:380.5,385.1 1 0
+ledger/internal/service/ledger_service.go:387.4,389.1 2 1
+ledger/internal/service/ledger_service.go:391.3,400.1 2 1
+ledger/internal/service/ledger_service.go:401.3,401.33 2 1
+ledger/internal/service/ledger_service.go:404.2,404.20 1 1
+ledger/internal/service/ledger_service.go:405.3,406.1 2 0
+ledger/internal/service/ledger_service.go:407.3,407.17 2 0
+ledger/internal/service/ledger_service.go:408.4,409.1 1 0
+ledger/internal/service/ledger_service.go:410.4,415.18 1 0
+ledger/internal/service/ledger_service.go:416.5,417.1 1 0
+ledger/internal/service/ledger_service.go:421.2,421.21 1 1
+ledger/internal/service/ledger_service.go:439.2,441.1 2 1
+ledger/internal/service/ledger_service.go:443.2,443.34 2 1
+ledger/internal/service/ledger_service.go:444.3,445.1 1 1
+ledger/internal/service/ledger_service.go:447.2,447.28 1 1
+ledger/internal/service/ledger_service.go:448.3,449.1 1 1
+ledger/internal/service/ledger_service.go:451.2,451.18 1 1
+ledger/internal/service/ledger_service.go:452.3,453.1 1 1
+ledger/internal/service/ledger_service.go:455.2,455.33 1 1
+ledger/internal/service/ledger_service.go:456.3,457.1 1 1
+ledger/internal/service/ledger_service.go:459.2,461.1 5 1
+ledger/internal/service/ledger_service.go:462.2,464.1 5 1
+ledger/internal/service/ledger_service.go:465.2,465.31 5 1
+ledger/internal/service/ledger_service.go:466.3,466.13 1 1
+ledger/internal/service/ledger_service.go:467.4,468.1 2 1
+ledger/internal/service/ledger_service.go:469.4,469.26 2 1
+ledger/internal/service/ledger_service.go:471.5,471.37 1 1
+ledger/internal/service/ledger_service.go:472.6,475.1 2 0
+ledger/internal/service/ledger_service.go:476.6,476.14 2 0
+ledger/internal/service/ledger_service.go:479.5,483.1 2 1
+ledger/internal/service/ledger_service.go:484.5,487.1 2 1
+ledger/internal/service/ledger_service.go:492.2,493.1 2 1
+ledger/internal/service/ledger_service.go:494.2,494.12 2 1
+ledger/internal/service/ledger_service.go:495.3,496.1 2 1
+ledger/internal/service/ledger_service.go:497.3,497.31 2 1
+ledger/internal/service/ledger_service.go:498.4,498.25 1 1
+ledger/internal/service/ledger_service.go:499.5,500.1 3 1
+ledger/internal/service/ledger_service.go:501.5,508.1 3 1
+ledger/internal/service/ledger_service.go:509.5,509.13 3 1
+ledger/internal/service/ledger_service.go:512.4,512.22 1 1
+ledger/internal/service/ledger_service.go:516.1,517.43 1 1
+ledger/internal/service/ledger_service.go:518.3,518.10 1 1
+ledger/internal/service/ledger_service.go:521.4,521.43 1 0
+ledger/internal/service/ledger_service.go:522.5,525.1 1 0
+ledger/internal/service/ledger_service.go:528.4,528.18 1 0
+ledger/internal/service/ledger_service.go:533.5,533.5 0 1
+ledger/internal/service/ledger_service.go:537.2,538.1 5 1
+ledger/internal/service/ledger_service.go:539.2,540.1 5 1
+ledger/internal/service/ledger_service.go:541.2,543.1 5 1
+ledger/internal/service/ledger_service.go:544.2,544.49 5 1
+ledger/internal/service/ledger_service.go:545.3,547.1 1 0
+ledger/internal/service/ledger_service.go:549.2,549.34 1 1
+ledger/internal/service/ledger_service.go:550.3,551.1 1 0
+ledger/internal/service/ledger_service.go:553.2,553.21 1 1
+ledger/internal/service/ledger_service.go:559.2,559.34 1 1
+ledger/internal/service/ledger_service.go:560.3,561.1 1 1
+ledger/internal/service/ledger_service.go:563.2,564.16 2 1
+ledger/internal/service/ledger_service.go:565.3,569.1 1 1
+ledger/internal/service/ledger_service.go:571.2,573.1 4 1
+ledger/internal/service/ledger_service.go:574.2,580.1 4 1
+ledger/internal/service/ledger_service.go:582.2,582.45 4 1
+ledger/internal/service/ledger_service.go:583.3,587.1 1 0
+ledger/internal/service/ledger_service.go:589.2,589.34 1 1
+ledger/internal/service/ledger_service.go:590.3,590.35 1 1
+ledger/internal/service/ledger_service.go:591.4,592.1 1 0
+ledger/internal/service/ledger_service.go:594.3,600.1 2 1
+ledger/internal/service/ledger_service.go:602.3,602.46 2 1
+ledger/internal/service/ledger_service.go:603.4,607.1 1 0
+ledger/internal/service/ledger_service.go:610.2,611.1 2 1
+ledger/internal/service/ledger_service.go:612.2,612.39 2 1
+ledger/internal/service/ledger_service.go:613.3,617.1 1 0
+ledger/internal/service/ledger_service.go:619.2,619.28 1 1
+ledger/gen/ledger/v1/ledger.pb.go:32.2,36.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:39.2,40.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:42.37,42.37 0 0
+ledger/gen/ledger/v1/ledger.pb.go:45.2,46.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:47.3,48.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:49.4,50.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:51.3,51.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:53.2,53.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:58.2,59.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:69.2,73.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:76.2,77.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:79.38,79.38 0 0
+ledger/gen/ledger/v1/ledger.pb.go:82.2,83.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:84.3,85.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:86.4,87.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:88.3,88.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:90.2,90.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:95.2,96.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:99.2,99.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:100.3,101.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:102.2,102.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:116.2,120.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:123.2,124.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:126.47,126.47 0 0
+ledger/gen/ledger/v1/ledger.pb.go:129.2,130.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:131.3,132.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:133.4,134.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:135.3,135.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:137.2,137.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:142.2,143.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:146.2,146.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:147.3,148.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:149.2,149.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:153.2,153.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:154.3,155.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:156.2,156.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:160.2,160.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:161.3,162.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:163.2,163.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:167.2,167.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:168.3,169.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:170.2,170.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:185.2,189.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:192.2,193.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:195.45,195.45 0 0
+ledger/gen/ledger/v1/ledger.pb.go:198.2,199.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:200.3,201.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:202.4,203.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:204.3,204.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:206.2,206.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:211.2,212.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:215.2,215.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:216.3,217.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:218.2,218.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:222.2,222.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:223.3,224.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:225.2,225.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:229.2,229.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:230.3,231.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:232.2,232.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:236.2,236.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:237.3,238.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:239.2,239.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:243.2,243.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:244.3,245.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:246.2,246.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:256.2,260.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:263.2,264.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:266.49,266.49 0 0
+ledger/gen/ledger/v1/ledger.pb.go:269.2,270.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:271.3,272.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:273.4,274.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:275.3,275.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:277.2,277.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:282.2,283.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:293.2,297.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:300.2,301.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:303.50,303.50 0 0
+ledger/gen/ledger/v1/ledger.pb.go:306.2,307.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:308.3,309.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:310.4,311.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:312.3,312.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:314.2,314.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:319.2,320.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:323.2,323.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:324.3,325.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:326.2,326.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:338.2,342.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:345.2,346.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:348.42,348.42 0 0
+ledger/gen/ledger/v1/ledger.pb.go:351.2,352.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:353.3,354.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:355.4,356.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:357.3,357.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:359.2,359.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:364.2,365.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:368.2,368.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:369.3,370.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:371.2,371.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:375.2,375.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:376.3,377.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:378.2,378.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:390.2,394.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:397.2,398.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:400.40,400.40 0 0
+ledger/gen/ledger/v1/ledger.pb.go:403.2,404.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:405.3,406.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:407.4,408.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:409.3,409.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:411.2,411.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:416.2,417.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:420.2,420.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:421.3,422.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:423.2,423.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:427.2,427.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:428.3,429.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:430.2,430.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:440.2,444.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:447.2,448.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:450.44,450.44 0 0
+ledger/gen/ledger/v1/ledger.pb.go:453.2,454.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:455.3,456.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:457.4,458.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:459.3,459.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:461.2,461.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:466.2,467.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:477.2,481.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:484.2,485.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:487.45,487.45 0 0
+ledger/gen/ledger/v1/ledger.pb.go:490.2,491.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:492.3,493.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:494.4,495.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:496.3,496.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:498.2,498.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:503.2,504.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:507.2,507.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:508.3,509.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:510.2,510.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:524.2,528.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:531.2,532.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:534.46,534.46 0 0
+ledger/gen/ledger/v1/ledger.pb.go:537.2,538.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:539.3,540.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:541.4,542.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:543.3,543.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:545.2,545.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:550.2,551.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:554.2,554.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:555.3,556.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:557.2,557.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:561.2,561.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:562.3,563.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:564.2,564.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:568.2,568.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:569.3,570.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:571.2,571.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:575.2,575.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:576.3,577.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:578.2,578.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:590.2,594.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:597.2,598.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:600.49,600.49 0 0
+ledger/gen/ledger/v1/ledger.pb.go:603.2,604.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:605.3,606.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:607.4,608.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:609.3,609.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:611.2,611.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:616.2,617.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:620.2,620.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:621.3,622.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:623.2,623.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:627.2,627.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:628.3,629.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:630.2,630.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:642.2,646.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:649.2,650.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:652.50,652.50 0 0
+ledger/gen/ledger/v1/ledger.pb.go:655.2,656.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:657.3,658.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:659.4,660.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:661.3,661.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:663.2,663.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:668.2,669.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:672.2,672.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:673.3,674.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:675.2,675.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:679.2,679.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:680.3,681.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:682.2,682.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:694.2,698.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:701.2,702.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:704.51,704.51 0 0
+ledger/gen/ledger/v1/ledger.pb.go:707.2,708.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:709.3,710.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:711.4,712.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:713.3,713.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:715.2,715.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:720.2,721.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:724.2,724.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:725.3,726.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:727.2,727.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:731.2,731.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:732.3,733.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:734.2,734.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:746.2,750.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:753.2,754.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:756.37,756.37 0 0
+ledger/gen/ledger/v1/ledger.pb.go:759.2,760.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:761.3,762.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:763.4,764.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:765.3,765.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:767.2,767.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:772.2,773.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:776.2,776.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:777.3,778.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:779.2,779.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:783.2,783.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:784.3,785.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:786.2,786.11 1 0
+ledger/gen/ledger/v1/ledger.pb.go:799.2,803.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:806.2,807.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:809.52,809.52 0 0
+ledger/gen/ledger/v1/ledger.pb.go:812.2,813.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:814.3,815.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:816.4,817.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:818.3,818.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:820.2,820.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:825.2,826.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:829.2,829.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:830.3,831.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:832.2,832.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:836.2,836.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:837.3,838.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:839.2,839.10 1 0
+ledger/gen/ledger/v1/ledger.pb.go:843.2,843.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:844.3,845.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:846.2,846.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:856.2,860.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:863.2,864.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:866.51,866.51 0 0
+ledger/gen/ledger/v1/ledger.pb.go:869.2,870.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:871.3,872.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:873.4,874.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:875.3,875.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:877.2,877.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:882.2,883.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:893.2,897.1 4 0
+ledger/gen/ledger/v1/ledger.pb.go:900.2,901.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:903.52,903.52 0 0
+ledger/gen/ledger/v1/ledger.pb.go:906.2,907.14 2 0
+ledger/gen/ledger/v1/ledger.pb.go:908.3,909.34 2 0
+ledger/gen/ledger/v1/ledger.pb.go:910.4,911.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:912.3,912.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:914.2,914.24 1 0
+ledger/gen/ledger/v1/ledger.pb.go:919.2,920.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:923.2,923.14 1 0
+ledger/gen/ledger/v1/ledger.pb.go:924.3,925.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:926.2,926.12 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1002.2,1002.52 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1003.3,1004.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1005.2,1005.48 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1063.15,1063.51 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1065.2,1065.40 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1066.3,1067.1 1 0
+ledger/gen/ledger/v1/ledger.pb.go:1068.2,1084.43 5 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:51.2,52.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:55.2,58.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:59.3,60.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:61.2,61.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:65.2,68.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:69.3,70.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:71.2,71.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:75.2,78.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:79.3,80.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:81.2,81.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:85.2,88.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:89.3,90.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:91.2,91.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:95.2,98.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:99.3,100.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:101.2,101.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:105.2,108.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:109.3,110.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:111.2,111.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:115.2,118.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:119.3,120.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:121.2,121.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:125.2,128.16 4 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:129.3,130.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:131.2,131.17 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:157.2,158.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:160.2,161.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:163.2,164.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:166.2,167.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:169.2,170.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:172.2,173.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:175.2,176.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:178.2,179.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:180.86,180.86 0 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:181.86,181.86 0 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:195.2,195.59 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:196.3,197.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:198.2,198.52 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:202.2,203.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:204.3,205.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:206.2,206.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:207.3,208.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:209.2,212.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:213.2,213.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:214.3,215.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:216.2,216.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:220.2,221.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:222.3,223.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:224.2,224.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:225.3,226.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:227.2,230.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:231.2,231.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:232.3,233.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:234.2,234.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:238.2,239.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:240.3,241.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:242.2,242.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:243.3,244.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:245.2,248.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:249.2,249.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:250.3,251.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:252.2,252.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:256.2,257.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:258.3,259.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:260.2,260.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:261.3,262.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:263.2,266.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:267.2,267.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:268.3,269.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:270.2,270.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:274.2,275.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:276.3,277.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:278.2,278.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:279.3,280.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:281.2,284.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:285.2,285.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:286.3,287.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:288.2,288.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:292.2,293.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:294.3,295.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:296.2,296.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:297.3,298.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:299.2,302.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:303.2,303.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:304.3,305.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:306.2,306.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:310.2,311.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:312.3,313.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:314.2,314.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:315.3,316.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:317.2,320.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:321.2,321.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:322.3,323.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:324.2,324.44 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:328.2,329.32 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:330.3,331.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:332.2,332.24 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:333.3,334.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:335.2,338.1 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:339.2,339.77 2 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:340.3,341.1 1 0
+ledger/gen/ledger/v1/ledger_grpc.pb.go:342.2,342.44 1 0
+ledger/main.go:20.2,20.30 1 0
+ledger/main.go:21.3,22.1 1 0
+ledger/main.go:26.2,32.1 4 0
+ledger/main.go:34.2,35.16 4 0
+ledger/main.go:36.3,37.1 1 0
+ledger/main.go:38.2,39.1 3 0
+ledger/main.go:41.2,42.16 3 0
+ledger/main.go:43.3,44.1 1 0
+ledger/main.go:45.2,46.1 7 0
+ledger/main.go:48.2,51.1 7 0
+ledger/main.go:53.2,54.1 7 0
+ledger/main.go:55.2,59.1 7 0
+ledger/main.go:60.2,61.1 7 0
+ledger/main.go:63.2,64.1 7 0
+ledger/main.go:65.2,65.12 7 0
+ledger/main.go:66.3,67.1 1 0
+ledger/main.go:69.2,69.9 1 0
+ledger/main.go:71.3,71.17 1 0
+ledger/main.go:72.4,73.1 1 0
+ledger/main.go:76.3,77.28 2 0
+ledger/main.go:80.2,81.1 2 0
+ledger/main.go:82.2,82.12 2 0
+ledger/db/db.go:14.2,15.16 2 0
+ledger/db/db.go:16.3,17.1 1 0
+ledger/db/db.go:19.2,22.1 4 0
+ledger/db/db.go:23.2,23.50 4 0
+ledger/db/db.go:24.3,26.1 2 0
+ledger/db/db.go:28.2,28.22 1 0
+ledger/db/db.go:32.2,32.49 1 0
+ledger/db/db.go:33.3,34.1 1 0
+ledger/db/db.go:36.2,41.1 6 0
+ledger/db/db.go:42.2,45.3 6 0
+ledger/db/db.go:49.2,49.48 1 0
+ledger/db/db.go:50.3,51.1 1 0
+ledger/db/db.go:52.2,52.17 1 0
+ledger/internal/cache/redis.go:22.2,26.1 2 0
+ledger/internal/cache/redis.go:28.2,28.20 2 0
+ledger/internal/cache/redis.go:29.3,30.1 1 0
+ledger/internal/cache/redis.go:32.2,32.20 1 0
+ledger/internal/cache/redis.go:33.3,34.1 1 0
+ledger/internal/cache/redis.go:36.2,37.14 2 0
+ledger/internal/cache/redis.go:38.3,39.1 1 0
+ledger/internal/cache/redis.go:40.3,41.33 2 0
+ledger/internal/cache/redis.go:42.4,43.1 1 0
+ledger/internal/cache/redis.go:44.3,44.20 1 0
+ledger/internal/cache/redis.go:47.2,47.17 1 0
+ledger/internal/cache/redis.go:51.2,56.1 4 0
+ledger/internal/cache/redis.go:57.2,59.1 4 0
+ledger/internal/cache/redis.go:60.2,60.51 4 0
+ledger/internal/cache/redis.go:61.3,63.1 2 0
+ledger/internal/cache/redis.go:65.2,71.1 2 0
+ledger/internal/cache/redis.go:72.2,72.20 2 0
+ledger/internal/cache/redis_cache.go:18.2,18.19 1 0
+ledger/internal/cache/redis_cache.go:19.3,20.1 1 0
+ledger/internal/cache/redis_cache.go:22.2,22.36 1 0
+ledger/internal/cache/redis_cache.go:29.2,30.31 2 0
+ledger/internal/cache/redis_cache.go:31.3,32.1 1 0
+ledger/internal/cache/redis_cache.go:33.2,33.16 1 0
+ledger/internal/cache/redis_cache.go:34.3,35.1 1 0
+ledger/internal/cache/redis_cache.go:37.2,37.18 1 0
+ledger/internal/cache/redis_cache.go:46.2,47.1 1 0
+ledger/internal/cache/redis_cache.go:53.2,54.1 1 0
+ledger/internal/app/factory.go:14.2,15.16 2 0
+ledger/internal/app/factory.go:16.3,19.1 1 0
+ledger/internal/app/factory.go:21.2,22.16 2 0
+ledger/internal/app/factory.go:23.3,27.1 2 0
+ledger/internal/app/factory.go:29.2,30.16 2 0
+ledger/internal/app/factory.go:31.3,36.1 2 0
+ledger/internal/app/factory.go:38.2,39.1 4 0
+ledger/internal/app/factory.go:40.2,42.1 4 0
+ledger/internal/app/factory.go:43.2,43.20 4 0
+ledger/internal/app/factory.go:44.3,44.25 1 0
+ledger/internal/app/factory.go:45.4,46.1 1 0
+ledger/internal/app/factory.go:47.3,47.23 1 0
+ledger/internal/app/factory.go:50.2,50.36 1 0
+ledger/internal/identity/context.go:8.2,9.1 1 0
+ledger/internal/identity/context.go:12.2,14.1 2 0
+ledger/internal/repository/postgres/storage.go:19.2,21.1 1 0
+ledger/internal/repository/postgres/storage.go:25.2,26.9 2 0
+ledger/internal/repository/postgres/storage.go:27.3,28.1 1 0
+ledger/internal/repository/postgres/storage.go:30.2,30.20 1 0
+ledger/internal/repository/postgres/storage.go:39.2,40.16 2 0
+ledger/internal/repository/postgres/storage.go:41.3,42.1 1 0
+ledger/internal/repository/postgres/storage.go:44.2,54.1 2 0
+ledger/internal/repository/postgres/storage.go:55.2,55.16 2 0
+ledger/internal/repository/postgres/storage.go:56.3,57.1 1 0
+ledger/internal/repository/postgres/storage.go:59.2,59.12 1 0
+ledger/internal/repository/postgres/storage.go:66.2,67.16 2 0
+ledger/internal/repository/postgres/storage.go:68.3,69.1 1 0
+ledger/internal/repository/postgres/storage.go:71.2,72.1 3 0
+ledger/internal/repository/postgres/storage.go:73.2,81.1 3 0
+ledger/internal/repository/postgres/storage.go:82.2,82.35 3 0
+ledger/internal/repository/postgres/storage.go:83.3,84.1 1 0
+ledger/internal/repository/postgres/storage.go:86.2,86.16 1 0
+ledger/internal/repository/postgres/storage.go:87.3,88.1 1 0
+ledger/internal/repository/postgres/storage.go:90.2,90.15 1 0
+ledger/internal/repository/postgres/storage.go:96.2,97.16 2 0
+ledger/internal/repository/postgres/storage.go:98.3,99.1 1 0
+ledger/internal/repository/postgres/storage.go:101.2,109.1 2 0
+ledger/internal/repository/postgres/storage.go:110.2,110.16 2 0
+ledger/internal/repository/postgres/storage.go:111.3,112.1 1 0
+ledger/internal/repository/postgres/storage.go:113.2,114.1 3 0
+ledger/internal/repository/postgres/storage.go:115.2,116.1 3 0
+ledger/internal/repository/postgres/storage.go:117.2,117.18 3 0
+ledger/internal/repository/postgres/storage.go:118.3,119.1 2 0
+ledger/internal/repository/postgres/storage.go:120.3,120.58 2 0
+ledger/internal/repository/postgres/storage.go:121.4,122.1 1 0
+ledger/internal/repository/postgres/storage.go:124.3,124.31 1 0
+ledger/internal/repository/postgres/storage.go:127.2,127.35 1 0
+ledger/internal/repository/postgres/storage.go:128.3,129.1 1 0
+ledger/internal/repository/postgres/storage.go:131.2,131.21 1 0
+ledger/internal/repository/postgres/storage.go:140.2,141.16 2 0
+ledger/internal/repository/postgres/storage.go:142.3,143.1 1 0
+ledger/internal/repository/postgres/storage.go:145.2,156.1 2 0
+ledger/internal/repository/postgres/storage.go:157.2,157.16 2 0
+ledger/internal/repository/postgres/storage.go:158.3,159.1 1 0
+ledger/internal/repository/postgres/storage.go:161.2,161.16 1 0
+ledger/internal/repository/postgres/storage.go:167.2,168.16 2 0
+ledger/internal/repository/postgres/storage.go:169.3,170.1 1 0
+ledger/internal/repository/postgres/storage.go:172.2,180.1 2 0
+ledger/internal/repository/postgres/storage.go:181.2,181.16 2 0
+ledger/internal/repository/postgres/storage.go:182.3,183.1 1 0
+ledger/internal/repository/postgres/storage.go:184.2,185.1 3 0
+ledger/internal/repository/postgres/storage.go:186.2,187.1 3 0
+ledger/internal/repository/postgres/storage.go:188.2,188.18 3 0
+ledger/internal/repository/postgres/storage.go:189.3,190.1 2 0
+ledger/internal/repository/postgres/storage.go:191.3,197.17 2 0
+ledger/internal/repository/postgres/storage.go:198.4,199.1 1 0
+ledger/internal/repository/postgres/storage.go:201.3,201.42 1 0
+ledger/internal/repository/postgres/storage.go:204.2,204.35 1 0
+ledger/internal/repository/postgres/storage.go:205.3,206.1 1 0
+ledger/internal/repository/postgres/storage.go:208.2,208.26 1 0
+ledger/internal/repository/postgres/storage.go:215.2,216.16 2 0
+ledger/internal/repository/postgres/storage.go:217.3,218.1 1 0
+ledger/internal/repository/postgres/storage.go:220.2,221.1 3 0
+ledger/internal/repository/postgres/storage.go:222.2,230.1 3 0
+ledger/internal/repository/postgres/storage.go:231.2,231.16 3 0
+ledger/internal/repository/postgres/storage.go:232.3,233.1 1 0
+ledger/internal/repository/postgres/storage.go:235.2,235.19 1 0
+ledger/internal/repository/postgres/storage.go:241.2,242.16 2 0
+ledger/internal/repository/postgres/storage.go:243.3,244.1 1 0
+ledger/internal/repository/postgres/storage.go:246.2,254.16 2 0
+ledger/internal/repository/postgres/storage.go:255.3,259.1 1 0
+ledger/internal/repository/postgres/storage.go:260.2,261.1 3 0
+ledger/internal/repository/postgres/storage.go:262.2,263.1 3 0
+ledger/internal/repository/postgres/storage.go:264.2,264.18 3 0
+ledger/internal/repository/postgres/storage.go:265.3,267.1 3 0
+ledger/internal/repository/postgres/storage.go:268.3,268.55 3 0
+ledger/internal/repository/postgres/storage.go:269.4,273.1 1 0
+ledger/internal/repository/postgres/storage.go:275.3,275.27 1 0
+ledger/internal/repository/postgres/storage.go:278.2,278.35 1 0
+ledger/internal/repository/postgres/storage.go:279.3,283.1 1 0
+ledger/internal/repository/postgres/storage.go:285.2,285.19 1 0
+ledger/internal/repository/postgres/storage.go:291.2,292.16 2 0
+ledger/internal/repository/postgres/storage.go:293.3,294.1 1 0
+ledger/internal/repository/postgres/storage.go:296.2,304.16 2 0
+ledger/internal/repository/postgres/storage.go:305.3,306.1 1 0
+ledger/internal/repository/postgres/storage.go:307.2,308.1 3 0
+ledger/internal/repository/postgres/storage.go:309.2,310.1 3 0
+ledger/internal/repository/postgres/storage.go:311.2,311.18 3 0
+ledger/internal/repository/postgres/storage.go:312.3,313.1 2 0
+ledger/internal/repository/postgres/storage.go:314.3,314.46 2 0
+ledger/internal/repository/postgres/storage.go:315.4,316.1 1 0
+ledger/internal/repository/postgres/storage.go:318.3,318.44 1 0
+ledger/internal/repository/postgres/storage.go:321.2,321.35 1 0
+ledger/internal/repository/postgres/storage.go:322.3,323.1 1 0
+ledger/internal/repository/postgres/storage.go:325.2,325.24 1 0
+ledger/internal/repository/postgres/storage.go:334.2,335.16 2 0
+ledger/internal/repository/postgres/storage.go:336.3,337.1 1 0
+ledger/internal/repository/postgres/storage.go:339.2,340.1 3 0
+ledger/internal/repository/postgres/storage.go:341.2,354.1 3 0
+ledger/internal/repository/postgres/storage.go:355.2,355.16 3 0
+ledger/internal/repository/postgres/storage.go:356.3,361.1 1 0
+ledger/internal/repository/postgres/storage.go:363.2,363.19 1 0
+ledger/internal/transport/grpc/auth_interceptor.go:21.2,22.9 2 0
+ledger/internal/transport/grpc/auth_interceptor.go:23.3,24.1 1 0
+ledger/internal/transport/grpc/auth_interceptor.go:26.2,27.22 2 0
+ledger/internal/transport/grpc/auth_interceptor.go:28.3,29.1 1 0
+ledger/internal/transport/grpc/auth_interceptor.go:31.2,32.31 2 0
+ledger/internal/transport/grpc/auth_interceptor.go:33.3,34.1 1 0
+ledger/internal/transport/grpc/auth_interceptor.go:36.2,37.1 2 0
+ledger/internal/transport/grpc/auth_interceptor.go:38.2,38.26 2 0
+ledger/internal/transport/grpc/server.go:22.2,24.1 1 0
+ledger/internal/transport/grpc/server.go:31.2,34.1 1 0
+ledger/internal/transport/grpc/server.go:40.2,40.16 1 0
+ledger/internal/transport/grpc/server.go:41.3,42.1 1 0
+ledger/internal/transport/grpc/server.go:44.2,44.44 1 0
+ledger/internal/transport/grpc/server.go:45.3,46.1 1 0
+ledger/internal/transport/grpc/server.go:48.2,53.1 3 0
+ledger/internal/transport/grpc/server.go:55.2,56.1 3 0
+ledger/internal/transport/grpc/server.go:57.2,57.16 3 0
+ledger/internal/transport/grpc/server.go:58.3,59.1 1 0
+ledger/internal/transport/grpc/server.go:61.2,67.8 1 0
+ledger/internal/transport/grpc/server.go:74.2,75.16 2 0
+ledger/internal/transport/grpc/server.go:76.3,77.1 1 0
+ledger/internal/transport/grpc/server.go:79.2,81.1 2 0
+ledger/internal/transport/grpc/server.go:83.2,83.34 2 0
+ledger/internal/transport/grpc/server.go:84.3,91.1 1 0
+ledger/internal/transport/grpc/server.go:93.2,93.22 1 0
+ledger/internal/transport/grpc/server.go:100.2,100.16 1 0
+ledger/internal/transport/grpc/server.go:101.3,102.1 1 0
+ledger/internal/transport/grpc/server.go:104.2,107.1 2 0
+ledger/internal/transport/grpc/server.go:109.2,109.57 2 0
+ledger/internal/transport/grpc/server.go:110.3,111.1 1 0
+ledger/internal/transport/grpc/server.go:113.2,116.8 1 0
+ledger/internal/transport/grpc/server.go:123.2,124.16 2 0
+ledger/internal/transport/grpc/server.go:125.3,126.1 1 0
+ledger/internal/transport/grpc/server.go:128.2,130.1 2 0
+ledger/internal/transport/grpc/server.go:132.2,132.33 2 0
+ledger/internal/transport/grpc/server.go:133.3,137.1 1 0
+ledger/internal/transport/grpc/server.go:139.2,139.22 1 0
+ledger/internal/transport/grpc/server.go:146.2,146.16 1 0
+ledger/internal/transport/grpc/server.go:147.3,148.1 1 0
+ledger/internal/transport/grpc/server.go:150.2,150.44 1 0
+ledger/internal/transport/grpc/server.go:151.3,152.1 1 0
+ledger/internal/transport/grpc/server.go:154.2,154.40 1 0
+ledger/internal/transport/grpc/server.go:155.3,156.1 1 0
+ledger/internal/transport/grpc/server.go:158.2,160.1 3 0
+ledger/internal/transport/grpc/server.go:161.2,161.20 3 0
+ledger/internal/transport/grpc/server.go:162.3,166.1 1 0
+ledger/internal/transport/grpc/server.go:168.2,169.16 2 0
+ledger/internal/transport/grpc/server.go:170.3,171.1 1 0
+ledger/internal/transport/grpc/server.go:173.2,176.1 2 0
+ledger/internal/transport/grpc/server.go:178.2,178.46 2 0
+ledger/internal/transport/grpc/server.go:179.3,188.1 1 0
+ledger/internal/transport/grpc/server.go:190.2,190.22 1 0
+ledger/internal/transport/grpc/server.go:197.2,197.16 1 0
+ledger/internal/transport/grpc/server.go:198.3,202.1 1 0
+ledger/internal/transport/grpc/server.go:204.2,205.1 2 0
+ledger/internal/transport/grpc/server.go:206.2,206.40 2 0
+ledger/internal/transport/grpc/server.go:207.3,208.1 2 0
+ledger/internal/transport/grpc/server.go:209.3,209.18 2 0
+ledger/internal/transport/grpc/server.go:210.4,214.1 2 0
+ledger/internal/transport/grpc/server.go:216.4,216.47 2 0
+ledger/internal/transport/grpc/server.go:217.5,218.1 1 0
+ledger/internal/transport/grpc/server.go:221.3,221.42 1 0
+ledger/internal/transport/grpc/server.go:224.2,229.1 2 0
+ledger/internal/transport/grpc/server.go:230.2,230.16 2 0
+ledger/internal/transport/grpc/server.go:231.3,232.1 1 0
+ledger/internal/transport/grpc/server.go:234.2,238.1 2 0
+ledger/internal/transport/grpc/server.go:240.2,240.43 2 0
+ledger/internal/transport/grpc/server.go:241.3,248.1 1 0
+ledger/internal/transport/grpc/server.go:250.2,250.22 1 0
+ledger/internal/transport/grpc/server.go:257.2,257.16 1 0
+ledger/internal/transport/grpc/server.go:258.3,262.1 1 0
+ledger/internal/transport/grpc/server.go:264.2,265.16 2 0
+ledger/internal/transport/grpc/server.go:266.3,267.1 1 0
+ledger/internal/transport/grpc/server.go:269.2,271.8 1 0
+ledger/internal/transport/grpc/server.go:275.2,275.9 1 0
+ledger/internal/transport/grpc/server.go:277.3,277.65 1 0
+ledger/internal/transport/grpc/server.go:280.3,280.58 1 0
+ledger/internal/transport/grpc/server.go:283.3,283.60 1 0
+ledger/internal/transport/grpc/server.go:286.3,286.51 1 0
+ledger/internal/transport/grpc/server.go:289.3,289.58 1 0
+ledger/internal/transport/grpc/server.go:292.3,292.51 1 0

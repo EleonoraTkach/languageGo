@@ -1,42 +1,47 @@
 
 services:
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: cashcraft-tunnel
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: cashcraft-ngrok
     restart: unless-stopped
-    command: tunnel --no-autoupdate --url http://api-gateway:8080
+    command: http api-gateway:8080
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     depends_on:
-      api-gateway:
-        condition: service_started
+      - api-gateway
 
   postgres:
     image: postgres:15-alpine
     container_name: ledger_postgres
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: cashapp
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d cashapp"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
 
-
   auth-db-init:
     image: postgres:15-alpine
     container_name: auth-db-init
     entrypoint: ["/bin/sh", "-c"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_NAME: ${AUTH_DB_NAME}
     command:
       - |
         set -e
-        if ! psql "postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable" -tAc "SELECT 1 FROM pg_database WHERE datname = 'auth_db'" | grep -q 1; then
-          psql "postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable" -c "CREATE DATABASE auth_db"
+        DB_URL="postgres://$${POSTGRES_USER}:$${POSTGRES_PASSWORD}@postgres:5432/postgres?sslmode=disable"
+        if ! psql "$$DB_URL" -tAc "SELECT 1 FROM pg_database WHERE datname = '$${AUTH_DB_NAME}'" | grep -q 1; then
+          psql "$$DB_URL" -c "CREATE DATABASE \"$${AUTH_DB_NAME}\""
         fi
     depends_on:
       postgres:
@@ -50,6 +55,11 @@ services:
       - "6379:6379"
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
   migrate:
@@ -59,7 +69,7 @@ services:
       - -dir
       - /migrations
       - postgres
-      - postgres://postgres:postgres@postgres:5432/cashapp?sslmode=disable
+      - postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       - up
     volumes:
       - ./ledger/migrations:/migrations:ro
@@ -75,7 +85,7 @@ services:
       - -dir
       - /migrations
       - postgres
-      - postgres://postgres:postgres@postgres:5432/auth_db?sslmode=disable
+      - postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AUTH_DB_NAME}?sslmode=disable
       - up
     volumes:
       - ./auth/migrations:/migrations:ro
@@ -92,9 +102,9 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASS: postgres
-      DB_NAME: cashapp
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
 
       REDIS_ADDR: redis:6379
       REDIS_DB: 1
@@ -106,7 +116,7 @@ services:
       migrate:
         condition: service_completed_successfully
       redis:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
 
   auth:
@@ -115,7 +125,7 @@ services:
       dockerfile: Dockerfile
     container_name: auth
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/auth_db?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AUTH_DB_NAME}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
     ports:
       - "50052:50052"

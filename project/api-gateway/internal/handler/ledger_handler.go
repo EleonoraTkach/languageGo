@@ -22,32 +22,26 @@ func NewServer(client service.Ledger) *Server {
 	}
 }
 
-func writeTransactionDecodeError(w http.ResponseWriter, err error) {
-	var parseErr *time.ParseError
-
-	message := "invalid JSON"
-	if errors.As(err, &parseErr) {
-		message = "invalid date format"
-	}
-
-	WriteJSON(w, http.StatusBadRequest, map[string]string{
-		"error": message,
-	})
-}
-
 func (s *Server) CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	var req api.CreateTransactionRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeTransactionDecodeError(w, err)
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid JSON",
+		})
 		return
+	}
+
+	date, err := time.Parse(time.RFC3339, req.Date)
+	if err != nil {
+		date = time.Time{}
 	}
 
 	tx := service.Transaction{
 		Amount:      req.Amount,
 		Category:    req.Category,
 		Description: req.Description,
-		Date:        req.Date,
+		Date:        date,
 	}
 
 	createdTx, err := s.ledger.AddTransaction(r.Context(), tx)
@@ -257,7 +251,9 @@ func (s *Server) BulkImportTransactions(w http.ResponseWriter, r *http.Request) 
 	var req api.BulkImportRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeTransactionDecodeError(w, err)
+		WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid JSON",
+		})
 		return
 	}
 
@@ -271,11 +267,16 @@ func (s *Server) BulkImportTransactions(w http.ResponseWriter, r *http.Request) 
 	transactions := make([]service.Transaction, 0, len(req.Transactions))
 
 	for _, item := range req.Transactions {
+		date, err := time.Parse(time.RFC3339, item.Date)
+		if err != nil {
+			date = time.Time{}
+		}
+
 		transactions = append(transactions, service.Transaction{
 			Amount:      item.Amount,
 			Category:    item.Category,
 			Description: item.Description,
-			Date:        item.Date,
+			Date:        date,
 		})
 	}
 
