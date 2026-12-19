@@ -1388,3 +1388,227 @@ func TestListBudgetsCacheUserIsolation(t *testing.T) {
 	require.Contains(t, cache.data, "budgets:all:2")
 	require.Equal(t, 2, budgets.listCallCount())
 }
+
+func TestListBudgetsInvalidJSON(t *testing.T) {
+	cache := newMockCache()
+	cache.data["budgets:all:1"] = []byte("{invalid json")
+
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+	}
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(context.Context) ([]d.Budget, error) {
+			return expected, nil
+		},
+	}
+
+	svc := newTestService(
+		budgets,
+		&mockTransactionRepository{},
+		cache,
+	)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+	require.Equal(t, 1, budgets.listCallCount())
+	require.Equal(t, 1, cache.setCalls)
+
+	metrics := svc.CacheMetrics()
+	require.Equal(t, uint64(0), metrics.Hits)
+	require.Equal(t, uint64(0), metrics.Misses)
+	require.Equal(t, uint64(1), metrics.ReadErrors)
+
+	// Проверяем, что после запроса в кеше уже корректный JSON.
+	cached, err := cache.Get(context.Background(), "budgets:all:1")
+	require.NoError(t, err)
+
+	var decoded []d.Budget
+	require.NoError(t, json.Unmarshal(cached, &decoded))
+	require.Equal(t, expected, decoded)
+}
+
+func TestGetReportSummaryInvalidJSON(t *testing.T) {
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	cache := newMockCache()
+
+	cacheKey := "report:summary:1:" +
+		from.UTC().Format(time.RFC3339Nano) + ":" +
+		to.UTC().Format(time.RFC3339Nano)
+
+	cache.data[cacheKey] = []byte("{invalid json")
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			context.Context,
+			string,
+			time.Time,
+			time.Time,
+		) (float64, error) {
+			return 300, nil
+		},
+	}
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		transactions,
+		cache,
+	)
+
+	summary, err := svc.GetReportSummary(testContext(), from, to)
+
+	require.NoError(t, err)
+	require.Len(t, summary.Categories, 1)
+	require.Equal(t, 300.0, summary.TotalExpenses)
+	require.Equal(t, 1, transactions.categoryCallCount())
+	require.Equal(t, 1, cache.setCalls)
+
+	metrics := svc.CacheMetrics()
+	require.Equal(t, uint64(0), metrics.Hits)
+	require.Equal(t, uint64(0), metrics.Misses)
+	require.Equal(t, uint64(1), metrics.ReadErrors)
+}
+
+func TestGetReportSummaryCacheSeparatesPeriods(t *testing.T) {
+	cache := newMockCache()
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			_ context.Context,
+			_ string,
+			from time.Time,
+			_ time.Time,
+		) (float64, error) {
+			if from.Month() == time.December {
+				return 300, nil
+			}
+			return 150, nil
+		},
+	}
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		transactions,
+		cache,
+	)
+
+	decemberFrom := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	decemberTo := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	novemberFrom := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	novemberTo := time.Date(2026, 11, 30, 23, 59, 59, 0, time.UTC)
+
+	december, err := svc.GetReportSummary(
+		testContext(), decemberFrom, decemberTo,
+	)
+	require.NoError(t, err)
+
+	november, err := svc.GetReportSummary(
+		testContext(), novemberFrom, novemberTo,
+	)
+	require.NoError(t, err)
+
+	require.Equal(t, 300.0, december.TotalExpenses)
+	require.Equal(t, 150.0, november.TotalExpenses)
+
+	require.Equal(t, 2, transactions.categoryCallCount())
+	require.Equal(t, 2, cache.setCalls)
+}
+
+func TestAddTransactionInvalidatesReportCache(t *testing.T) {
+	cache := newMockCache()
+	cache.data["report:summary:1:old-period"] = []byte("cached report")
+
+	budgets := &mockBudgetRepository{
+		getBudgetFunc: func(context.Context, string) (d.Budget, error) {
+			return d.Budget{}, d.ErrBudgetNotFound
+		},
+	}
+
+	transactions := &mockTransactionRepository{}
+
+	svc := newTestService(budgets, transactions, cache)
+
+	_, err := svc.AddTransaction(testContext(), validTransaction())
+
+	require.NoError(t, err)
+	require.NotContains(t, cache.data, "report:summary:1:old-period")
+}
+
+func TestSetBudgetInvalidatesCache(t *testing.T) {
+	cache := newMockCache()
+	cache.data["budgets:all:1"] = []byte("cached budgets")
+	cache.data["report:summary:1:old-period"] = []byte("cached report")
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		&mockTransactionRepository{},
+		cache,
+	)
+
+	err := svc.SetBudget(testContext(), d.Budget{
+		Category: "Food",
+		Limit:    1000,
+	})
+
+	require.NoError(t, err)
+	require.NotContains(t, cache.data, "budgets:all:1")
+	require.NotContains(t, cache.data, "report:summary:1:old-period")
+}
+
+func TestGetReportSummaryCacheUserIsolation(t *testing.T) {
+	cache := newMockCache()
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			ctx context.Context,
+			_ string,
+			_ time.Time,
+			_ time.Time,
+		) (float64, error) {
+			userID, ok := identity.UserIDFromContext(ctx)
+			require.True(t, ok)
+
+			return float64(userID) * 100, nil
+		},
+	}
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		transactions,
+		cache,
+	)
+
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	ctx1 := identity.WithUserID(context.Background(), 1)
+	ctx2 := identity.WithUserID(context.Background(), 2)
+
+	report1, err := svc.GetReportSummary(ctx1, from, to)
+	require.NoError(t, err)
+
+	report2, err := svc.GetReportSummary(ctx2, from, to)
+	require.NoError(t, err)
+
+	require.Equal(t, 100.0, report1.TotalExpenses)
+	require.Equal(t, 200.0, report2.TotalExpenses)
+
+	require.Len(t, cache.data, 2)
+	require.Equal(t, 2, transactions.categoryCallCount())
+	require.Equal(t, 2, transactions.periodCallCount())
+	require.Equal(t, 2, cache.setCalls)
+}
