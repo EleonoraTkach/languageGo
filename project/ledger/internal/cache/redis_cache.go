@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"ledger/internal/service"
@@ -51,6 +52,38 @@ func (c *RedisCache) Delete(
 	key string,
 ) error {
 	return c.client.Del(ctx, key).Err()
+}
+
+func (r *RedisCache) DeleteByPrefix(
+	ctx context.Context,
+	prefix string,
+) error {
+	var cursor uint64
+
+	for {
+		keys, nextCursor, err := r.client.Scan(
+			ctx,
+			cursor,
+			prefix+"*",
+			100,
+		).Result()
+		if err != nil {
+			return fmt.Errorf("failed to scan cache keys: %w", err)
+		}
+
+		if len(keys) > 0 {
+			if err := r.client.Del(ctx, keys...).Err(); err != nil {
+				return fmt.Errorf("failed to delete cache keys: %w", err)
+			}
+		}
+
+		cursor = nextCursor
+		if cursor == 0 {
+			break
+		}
+	}
+
+	return nil
 }
 
 var _ service.Cache = (*RedisCache)(nil)

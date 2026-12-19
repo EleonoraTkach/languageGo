@@ -11,6 +11,10 @@ import (
 
 	d "ledger/internal/domain"
 	"ledger/internal/identity"
+
+	"encoding/json"
+
+	"github.com/stretchr/testify/require"
 )
 
 // ====================
@@ -220,6 +224,109 @@ func (m *mockTransactionRepository) periodCallCount() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.periodCalls
+}
+
+// ====================
+// Redis repository mock
+// ====================
+
+type mockCache struct {
+	mu sync.Mutex
+
+	data map[string][]byte
+
+	getErr    error
+	setErr    error
+	deleteErr error
+
+	getCalls    int
+	setCalls    int
+	deleteCalls int
+}
+
+func newMockCache() *mockCache {
+	return &mockCache{
+		data: make(map[string][]byte),
+	}
+}
+
+func (m *mockCache) Get(
+	ctx context.Context,
+	key string,
+) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.getCalls++
+
+	if m.getErr != nil {
+		return nil, m.getErr
+	}
+
+	value, ok := m.data[key]
+	if !ok {
+		return nil, ErrCacheMiss
+	}
+
+	return append([]byte(nil), value...), nil
+}
+
+func (m *mockCache) Set(
+	ctx context.Context,
+	key string,
+	value []byte,
+	ttl time.Duration,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.setCalls++
+
+	if m.setErr != nil {
+		return m.setErr
+	}
+
+	m.data[key] = append([]byte(nil), value...)
+	return nil
+}
+
+func (m *mockCache) Delete(
+	ctx context.Context,
+	key string,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.deleteCalls++
+
+	if m.deleteErr != nil {
+		return m.deleteErr
+	}
+
+	delete(m.data, key)
+	return nil
+}
+
+func (m *mockCache) DeleteByPrefix(
+	ctx context.Context,
+	prefix string,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.deleteCalls++
+
+	if m.deleteErr != nil {
+		return m.deleteErr
+	}
+
+	for key := range m.data {
+		if strings.HasPrefix(key, prefix) {
+			delete(m.data, key)
+		}
+	}
+
+	return nil
 }
 
 // ====================
@@ -998,4 +1105,247 @@ func TestExportTransactionsCanceledContext(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected context.Canceled, got %v", err)
 	}
+}
+
+func TestListBudgetsCacheHit(t *testing.T) {
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+		{Category: "Transport", Limit: 500},
+	}
+
+	cache := newMockCache()
+
+	// Предварительно помещаем данные в кэш.
+	data, err := json.Marshal(expected)
+	require.NoError(t, err)
+
+	key := "budgets:all:1"
+	cache.data[key] = data
+
+	budgets := &mockBudgetRepository{}
+	svc := newTestService(budgets, &mockTransactionRepository{}, cache)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+
+	require.Equal(t, 1, cache.getCalls)
+	require.Equal(t, 0, cache.setCalls)
+	require.Equal(t, 0, budgets.listCallCount())
+}
+
+func TestListBudgetsCacheMiss(t *testing.T) {
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+	}
+
+	cache := newMockCache()
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(context.Context) ([]d.Budget, error) {
+			return expected, nil
+		},
+	}
+
+	svc := newTestService(budgets, &mockTransactionRepository{}, cache)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+
+	require.Equal(t, 1, cache.getCalls)
+	require.Equal(t, 1, cache.setCalls)
+	require.Equal(t, 1, budgets.listCallCount())
+
+	// Проверяем, что результат действительно записан в кэш.
+	cached, err := cache.Get(context.Background(), "budgets:all:1")
+	require.NoError(t, err)
+
+	var decoded []d.Budget
+	require.NoError(t, json.Unmarshal(cached, &decoded))
+	require.Equal(t, expected, decoded)
+}
+
+func TestListBudgetsCacheReadError(t *testing.T) {
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+	}
+
+	cache := newMockCache()
+	cache.getErr = errTestRepository
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(context.Context) ([]d.Budget, error) {
+			return expected, nil
+		},
+	}
+
+	svc := newTestService(budgets, &mockTransactionRepository{}, cache)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+	require.Equal(t, 1, budgets.listCallCount())
+	require.Equal(t, 1, cache.setCalls)
+}
+
+func TestListBudgetsCacheWriteError(t *testing.T) {
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+	}
+
+	cache := newMockCache()
+	cache.setErr = errTestRepository
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(context.Context) ([]d.Budget, error) {
+			return expected, nil
+		},
+	}
+
+	svc := newTestService(budgets, &mockTransactionRepository{}, cache)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+	require.Equal(t, 1, budgets.listCallCount())
+	require.Equal(t, 1, cache.setCalls)
+}
+
+func TestListBudgetsWithoutCache(t *testing.T) {
+	expected := []d.Budget{
+		{Category: "Food", Limit: 1000},
+	}
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(context.Context) ([]d.Budget, error) {
+			return expected, nil
+		},
+	}
+
+	svc := newTestService(budgets, &mockTransactionRepository{}, nil)
+
+	result, err := svc.ListBudgets(testContext())
+
+	require.NoError(t, err)
+	require.Equal(t, expected, result)
+	require.Equal(t, 1, budgets.listCallCount())
+}
+
+func TestGetReportSummaryCacheHit(t *testing.T) {
+	cache := newMockCache()
+
+	budgets := &mockBudgetRepository{
+		getBudgetFunc: func(context.Context, string) (d.Budget, error) {
+			return d.Budget{Category: "Food", Limit: 1000}, nil
+		},
+	}
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			context.Context,
+			string,
+			time.Time,
+			time.Time,
+		) (float64, error) {
+			return 300, nil
+		},
+	}
+
+	svc := newTestService(budgets, transactions, cache)
+
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	// Первый запрос: MISS, данные берутся из репозитория.
+	first, err := svc.GetReportSummary(testContext(), from, to)
+	require.NoError(t, err)
+
+	require.Equal(t, 1, cache.setCalls)
+	require.Equal(t, 1, transactions.categoryCallCount())
+
+	// Второй запрос: HIT, репозитории повторно не вызываются.
+	second, err := svc.GetReportSummary(testContext(), from, to)
+	require.NoError(t, err)
+
+	require.Equal(t, first, second)
+	require.Equal(t, 2, cache.getCalls)
+	require.Equal(t, 1, cache.setCalls)
+	require.Equal(t, 1, transactions.categoryCallCount())
+	require.Equal(t, 1, transactions.periodCallCount())
+}
+
+func TestGetReportSummaryCacheReadError(t *testing.T) {
+	cache := newMockCache()
+	cache.getErr = errTestRepository
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			context.Context,
+			string,
+			time.Time,
+			time.Time,
+		) (float64, error) {
+			return 300, nil
+		},
+	}
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		transactions,
+		cache,
+	)
+
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	_, err := svc.GetReportSummary(testContext(), from, to)
+
+	require.NoError(t, err)
+	require.Equal(t, 1, transactions.categoryCallCount())
+	require.Equal(t, 1, cache.setCalls)
+}
+
+func TestGetReportSummaryCacheWriteError(t *testing.T) {
+	cache := newMockCache()
+	cache.setErr = errTestRepository
+
+	transactions := &mockTransactionRepository{
+		getCategoriesFunc: func(context.Context) ([]string, error) {
+			return []string{"Food"}, nil
+		},
+		getSpentPeriodFunc: func(
+			context.Context,
+			string,
+			time.Time,
+			time.Time,
+		) (float64, error) {
+			return 300, nil
+		},
+	}
+
+	svc := newTestService(
+		&mockBudgetRepository{},
+		transactions,
+		cache,
+	)
+
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	_, err := svc.GetReportSummary(testContext(), from, to)
+
+	require.NoError(t, err)
+	require.Equal(t, 1, transactions.categoryCallCount())
+	require.Equal(t, 1, cache.setCalls)
 }

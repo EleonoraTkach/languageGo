@@ -22,6 +22,7 @@ type LedgerService struct {
 	transactions  d.TransactionRepository
 	cache         Cache
 	categoryLocks sync.Map
+	cacheMetrics  cacheMetrics
 }
 
 func NewLedgerService(
@@ -56,6 +57,28 @@ func (s *LedgerService) lockCategory(
 	return mu.Unlock
 }
 
+func (s *LedgerService) CacheMetrics() CacheMetricsSnapshot {
+	return s.cacheMetrics.Snapshot()
+}
+
+func (s *LedgerService) invalidateUserReports(ctx context.Context) {
+	if s.cache == nil {
+		return
+	}
+
+	userID, ok := identity.UserIDFromContext(ctx)
+	if !ok {
+		log.Printf("Report cache invalidation skipped: user ID missing")
+		return
+	}
+
+	reportsPrefix := fmt.Sprintf("report:summary:%d:", userID)
+	if err := s.cache.DeleteByPrefix(ctx, reportsPrefix); err != nil {
+		s.cacheMetrics.writeErrors.Add(1)
+		log.Printf("Report cache invalidation error: %v", err)
+	}
+}
+
 func (s *LedgerService) AddTransaction(
 	ctx context.Context,
 	tx d.Transaction,
@@ -74,7 +97,13 @@ func (s *LedgerService) AddTransaction(
 	budget, err := s.budgets.GetBudgetByCategory(ctx, tx.Category)
 	if err != nil {
 		if errors.Is(err, d.ErrBudgetNotFound) {
-			return s.transactions.AddTransaction(ctx, tx)
+			created, err := s.transactions.AddTransaction(ctx, tx)
+			if err != nil {
+				return d.Transaction{}, err
+			}
+
+			s.invalidateUserReports(ctx)
+			return created, nil
 		}
 
 		return d.Transaction{}, fmt.Errorf(
@@ -95,7 +124,13 @@ func (s *LedgerService) AddTransaction(
 		return d.Transaction{}, d.ErrBudgetExceeded
 	}
 
-	return s.transactions.AddTransaction(ctx, tx)
+	created, err := s.transactions.AddTransaction(ctx, tx)
+	if err != nil {
+		return d.Transaction{}, err
+	}
+
+	s.invalidateUserReports(ctx)
+	return created, nil
 }
 
 func (s *LedgerService) SetBudget(
@@ -138,10 +173,23 @@ func (s *LedgerService) SetBudget(
 			cacheKey := fmt.Sprintf("budgets:all:%d", userID)
 
 			if err := s.cache.Delete(ctx, cacheKey); err != nil {
+				s.cacheMetrics.writeErrors.Add(1)
 				log.Printf("Budget cache invalidation error: %v", err)
 			}
 		}
 	}
+
+	s.invalidateUserReports(ctx)
+
+	metrics := s.CacheMetrics()
+
+	log.Printf(
+		"Cache metrics: hits=%d misses=%d readErrors=%d writeErrors=%d",
+		metrics.Hits,
+		metrics.Misses,
+		metrics.ReadErrors,
+		metrics.WriteErrors,
+	)
 
 	return nil
 
@@ -171,16 +219,24 @@ func (s *LedgerService) ListBudgets(
 			var budgets []d.Budget
 
 			if err := json.Unmarshal(cached, &budgets); err == nil {
+				s.cacheMetrics.hits.Add(1)
 				log.Printf("Redis cache HIT: %s", cacheKey)
 				return budgets, nil
 			}
 
+			s.cacheMetrics.readErrors.Add(1)
 			log.Printf("Budget cache contains invalid JSON: %s", cacheKey)
-			_ = s.cache.Delete(ctx, cacheKey)
+
+			if err := s.cache.Delete(ctx, cacheKey); err != nil {
+				s.cacheMetrics.writeErrors.Add(1)
+				log.Printf("Budget cache cleanup error: %v", err)
+			}
 
 		} else if errors.Is(err, ErrCacheMiss) {
+			s.cacheMetrics.misses.Add(1)
 			log.Printf("Redis cache MISS: %s", cacheKey)
 		} else {
+			s.cacheMetrics.readErrors.Add(1)
 			log.Printf("Redis cache read error: %v", err)
 		}
 	}
@@ -197,12 +253,8 @@ func (s *LedgerService) ListBudgets(
 			return budgets, nil
 		}
 
-		if err := s.cache.Set(
-			ctx,
-			cacheKey,
-			data,
-			20*time.Second,
-		); err != nil {
+		if err := s.cache.Set(ctx, cacheKey, data, 20*time.Second); err != nil {
+			s.cacheMetrics.writeErrors.Add(1)
 			log.Printf("Budget cache write error: %v", err)
 		}
 	}
@@ -252,16 +304,24 @@ func (s *LedgerService) GetReportSummary(
 			var summary d.ReportSummaryBudget
 
 			if err := json.Unmarshal(cached, &summary); err == nil {
+				s.cacheMetrics.hits.Add(1)
 				log.Printf("Redis report cache HIT: %s", cacheKey)
 				return summary, nil
 			}
 
+			s.cacheMetrics.readErrors.Add(1)
 			log.Printf("Report cache contains invalid JSON: %s", cacheKey)
-			_ = s.cache.Delete(ctx, cacheKey)
+
+			if err := s.cache.Delete(ctx, cacheKey); err != nil {
+				s.cacheMetrics.writeErrors.Add(1)
+				log.Printf("Report cache cleanup error: %v", err)
+			}
 
 		} else if errors.Is(err, ErrCacheMiss) {
+			s.cacheMetrics.misses.Add(1)
 			log.Printf("Redis cache MISS: %s", cacheKey)
 		} else {
+			s.cacheMetrics.readErrors.Add(1)
 			log.Printf("Redis cache read error: %v", err)
 		}
 	}
@@ -411,12 +471,8 @@ func (s *LedgerService) GetReportSummary(
 		if err != nil {
 			log.Printf("Report cache marshal error: %v", err)
 		} else {
-			if err := s.cache.Set(
-				ctx,
-				cacheKey,
-				data,
-				30*time.Second,
-			); err != nil {
+			if err := s.cache.Set(ctx, cacheKey, data, 30*time.Second); err != nil {
+				s.cacheMetrics.writeErrors.Add(1)
 				log.Printf("Report cache write error: %v", err)
 			}
 		}
