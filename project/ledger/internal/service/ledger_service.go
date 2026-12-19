@@ -293,8 +293,8 @@ func (s *LedgerService) GetReportSummary(
 	cacheKey := fmt.Sprintf(
 		"report:summary:%d:%s:%s",
 		userID,
-		from.Format("2006-01-02"),
-		to.Format("2006-01-02"),
+		from.UTC().Format(time.RFC3339Nano),
+		to.UTC().Format(time.RFC3339Nano),
 	)
 
 	if s.cache != nil {

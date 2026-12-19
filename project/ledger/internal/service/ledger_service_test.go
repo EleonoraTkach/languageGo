@@ -1349,3 +1349,42 @@ func TestGetReportSummaryCacheWriteError(t *testing.T) {
 	require.Equal(t, 1, transactions.categoryCallCount())
 	require.Equal(t, 1, cache.setCalls)
 }
+
+func TestListBudgetsCacheUserIsolation(t *testing.T) {
+	cache := newMockCache()
+
+	budgets := &mockBudgetRepository{
+		listBudgetsFunc: func(ctx context.Context) ([]d.Budget, error) {
+			userID, _ := identity.UserIDFromContext(ctx)
+
+			return []d.Budget{
+				{
+					Category: "User budget",
+					Limit:    float64(userID) * 100,
+				},
+			}, nil
+		},
+	}
+
+	svc := newTestService(
+		budgets,
+		&mockTransactionRepository{},
+		cache,
+	)
+
+	ctx1 := identity.WithUserID(context.Background(), 1)
+	ctx2 := identity.WithUserID(context.Background(), 2)
+
+	first, err := svc.ListBudgets(ctx1)
+	require.NoError(t, err)
+
+	second, err := svc.ListBudgets(ctx2)
+	require.NoError(t, err)
+
+	require.Equal(t, 100.0, first[0].Limit)
+	require.Equal(t, 200.0, second[0].Limit)
+
+	require.Contains(t, cache.data, "budgets:all:1")
+	require.Contains(t, cache.data, "budgets:all:2")
+	require.Equal(t, 2, budgets.listCallCount())
+}

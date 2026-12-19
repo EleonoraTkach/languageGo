@@ -18,4 +18,6 @@ type Service interface {
 
 	ImportTransactions(ctx context.Context, transactions []d.Transaction, workers int) (d.ImportSummary, error)
 	ExportTransactions(ctx context.Context) ([]byte, error)
+
+	CacheMetrics() CacheMetricsSnapshot
 }
